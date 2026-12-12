@@ -2533,3 +2533,122 @@ html[dir='rtl'] .route-card {
     width: 100%;
   }
 }
+
+/* Place search (Casablanca-only geocoding) */
+.place-search {
+  position: relative;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.place-search .search-box {
+  width: 100%;
+}
+
+.place-search-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-top-color: var(--accent, #2f93c8);
+  border-radius: 50%;
+  animation: place-search-spin 0.7s linear infinite;
+  margin-inline-end: 0.4rem;
+}
+
+@keyframes place-search-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.place-search-results {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-md, 12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  max-height: 260px;
+  overflow: auto;
+}
+
+.place-search-results li button {
+  width: 100%;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--r-sm, 8px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--ink, #0b1220);
+}
+
+.place-search-results li button:hover,
+.place-search-results li button:focus {
+  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+  outline: none;
+}
+
+.place-search-results li button strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.place-search-results li button span {
+  font-size: 0.78rem;
+  color: var(--muted, #5b6472);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.place-search-empty {
+  padding: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6472);
+  text-align: center;
+}
+
+.place-search-status {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6472);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.place-search-clear-status {
+  background: transparent;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-radius: var(--r-sm, 8px);
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  color: var(--ink, #0b1220);
+}
+
+.place-marker-icon {
+  background: transparent;
+  border: 0;
+}
+
+.place-marker-pin {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: #e53935;
+  border: 3px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  margin: 6px auto 0;
+}

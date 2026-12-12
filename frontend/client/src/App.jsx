@@ -2,13 +2,14 @@ import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
 import './App.css';
 
-import MapContainer, { FitBounds, FlyTo, UserMarker } from './components/map/MapContainer.jsx';
+import MapContainer, { FitBounds, FlyTo, UserMarker, PlaceMarker } from './components/map/MapContainer.jsx';
 import DepotMarkers from './components/map/DepotMarkers.jsx';
 
 import {
   Sidebar,
   SidebarSearch,
 } from './components/sidebar/Sidebar.jsx';
+import PlaceSearch from './components/sidebar/PlaceSearch.jsx';
 import TaxiFilter from './components/sidebar/TaxiFilter.jsx';
 import DepotList from './components/sidebar/DepotList.jsx';
 import EstimatedFare from './components/ui/EstimatedFare.jsx';
@@ -65,6 +66,8 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(
     () => !window.matchMedia?.('(max-width: 900px)').matches,
   );
+  const [placeCenter, setPlaceCenter] = useState(null);
+  const placeSearchRef = useRef(null);
   const mapRef = useRef(null);
 
   const tr = STRINGS[locale] ?? STRINGS.en;
@@ -129,15 +132,25 @@ export default function App() {
     else if (filter === 'petit') list = list.filter((d) => /petit/i.test(d.taxiType));
     else if (filter === 'downtown')
       list = list.filter((d) => ['Centre Ville', 'Casa-Port', 'Casa-Voyageurs', 'Derb Omar'].includes(d.district));
-    else if (filter === 'near' && position) {
+    else if (filter === 'near' && position && !placeCenter) {
       list = list
         .map((d) => ({ ...d, distanceMeters: haversineMeters(position, d.coordinates) }))
         .sort((a, b) => a.distanceMeters - b.distanceMeters)
         .slice(0, 6);
     }
 
+    // A searched place becomes the reference point: show the depots nearest
+    // to it (respecting the active taxi-type filter above).
+    if (placeCenter) {
+      const center = [placeCenter.lat, placeCenter.lng];
+      list = list
+        .map((d) => ({ ...d, distanceMeters: haversineMeters(center, d.coordinates) }))
+        .sort((a, b) => a.distanceMeters - b.distanceMeters)
+        .slice(0, 6);
+    }
+
     return list;
-  }, [depots, query, filter, position]);
+  }, [depots, query, filter, position, placeCenter]);
 
   const basemap = useMemo(() => basemapFor(theme), [theme]);
 
@@ -277,6 +290,32 @@ export default function App() {
             onClear={() => setQuery('')}
           />
 
+          <PlaceSearch
+            ref={placeSearchRef}
+            locale={locale}
+            labels={{
+              label: tr.placeSearchLabel,
+              placeholder: tr.placeSearchPlaceholder,
+              noResults: tr.placeSearchNoResults,
+              clear: tr.placeSearchClear,
+            }}
+            onSelect={(place) => setPlaceCenter(place)}
+            onClear={() => setPlaceCenter(null)}
+          />
+
+          {placeCenter && (
+            <p className="place-search-status">
+              {tr.placeNear(placeCenter.name)}
+              <button
+                type="button"
+                className="place-search-clear-status"
+                onClick={() => placeSearchRef.current?.clear()}
+              >
+                {tr.placeSearchClear}
+              </button>
+            </p>
+          )}
+
           <TaxiFilter
             filters={[
               { id: 'all', label: tr.pillAll },
@@ -358,14 +397,15 @@ export default function App() {
                 opacity={1}
               />
             )}
-            <FlyTo position={position} />
+            <FlyTo position={placeCenter ? [placeCenter.lat, placeCenter.lng] : position} />
             <UserMarker position={position} />
+            <PlaceMarker position={placeCenter ? [placeCenter.lat, placeCenter.lng] : null} />
             <DepotMarkers
               depots={depots}
               _selectedId={selectedId}
               onSelect={handleSelected}
               onDirections={handleDirections}
-              userPosition={position}
+              userPosition={placeCenter ? [placeCenter.lat, placeCenter.lng] : position}
               labels={{
                 destinations: tr.destinationsLabel,
                 directions: tr.directions,

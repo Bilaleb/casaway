@@ -55,6 +55,37 @@ export function FlyTo({ position, zoom = 14, duration = 0.6 }) {
 }
 
 /** User position marker, created imperatively so it survives re-renders. */
+/** Marker for a place chosen through the place search. */
+export function PlaceMarker({ position }) {
+  const map = useMap();
+  const markerRef = useRef(null);
+
+  useEffect(() => {
+    if (!map) return;
+    if (markerRef.current) {
+      markerRef.current.remove();
+      markerRef.current = null;
+    }
+    if (!position) return;
+
+    const icon = L.divIcon({
+      className: 'place-marker-icon',
+      html: '<span class="place-marker-pin"></span>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+    });
+
+    const marker = L.marker(position, { icon, interactive: false }).addTo(map);
+    markerRef.current = marker;
+    return () => {
+      marker.remove();
+      markerRef.current = null;
+    };
+  }, [map, position]);
+
+  return null;
+}
+
 export function UserMarker({ position, className = '' }) {
   const map = useMap();
   const markerRef = useRef(null);
