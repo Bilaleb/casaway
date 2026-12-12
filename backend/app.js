@@ -23,6 +23,22 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", app: "Casaway", timestamp: new Date().toISOString() });
 });
 
+// Diagnostic: reports whether Mongo is reachable from this deployment.
+app.get("/api/db-status", async (req, res) => {
+  const mongoose = require("mongoose");
+  const state = mongoose.connection.readyState; // 0 disconnected, 1 connected, 2 connecting, 3 disconnecting
+  try {
+    if (state !== 1) {
+      await mongoose.connect(process.env.MONGO_URI);
+    }
+    await mongoose.connection.db.admin().ping();
+    const count = await require("./models/Route").countDocuments();
+    res.json({ connected: true, readyState: mongoose.connection.readyState, routeCount: count });
+  } catch (err) {
+    res.status(503).json({ connected: false, readyState: mongoose.connection.readyState, error: err.message });
+  }
+});
+
 // Fallback catalogue used when the database is unreachable.
 const STATIONS = [
   { id: 1, name: "Place de la Concorde (L-Hammam / Bd Lalla Yacout)", district: "Centre Ville", coordinates: [33.5912, -7.6134], taxiType: "Grand Taxi", destinations: ["Oulfa", "Maarif", "Ain Diab"] },
