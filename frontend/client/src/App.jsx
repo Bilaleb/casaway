@@ -131,7 +131,7 @@ export default function App() {
     if (filter === 'grand') list = list.filter((d) => /grand/i.test(d.taxiType));
     else if (filter === 'petit') list = list.filter((d) => /petit/i.test(d.taxiType));
     else if (filter === 'downtown')
-      list = list.filter((d) => ['Centre Ville', 'Casa-Port', 'Casa-Voyageurs', 'Derb Omar'].includes(d.district));
+      list = list.filter((d) => ['Centre Ville', 'Casa-Port', 'Casa-Voyageurs', 'Derb Omar', 'Medina', 'Bourgogne'].includes(d.district));
     else if (filter === 'near' && position && !placeCenter) {
       list = list
         .map((d) => ({ ...d, distanceMeters: haversineMeters(position, d.coordinates) }))

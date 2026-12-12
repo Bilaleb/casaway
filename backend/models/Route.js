@@ -90,6 +90,8 @@ const routeSchema = new mongoose.Schema(
     trajectory: { type: lineStringSchema },
     // Regulated per-seat fare for this depot/route (seeded for the top 20).
     fare: { type: fareSchema },
+    // Destination routes served by this depot.
+    destinations: { type: [String], default: [] },
   },
   { timestamps: true }
 );

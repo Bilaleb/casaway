@@ -24,7 +24,50 @@ const DEPOTS = [
   { name: "Dépôt Tit Mellil (Centre)", district: "Tit Mellil", taxiType: "Grand Taxi", coordinates: [33.554, -7.4812] },
   { name: "Dépôt Sidi Maalouf (Near Technopark)", district: "Sidi Maalouf", taxiType: "Grand Taxi", coordinates: [33.5421, -7.6385] },
   { name: "Dépôt Sidi Bernoussi - Tram Terminus", district: "Sidi Bernoussi", taxiType: "Grand Taxi", coordinates: [33.6152, -7.5089] },
+  { name: "Depot Le Mdakra (Derb El Kabir / Mers Sultan)", district: "Mers Sultan", taxiType: "Grand Taxi", coordinates: [33.5742, -7.6018] },
+  { name: "L'Hay Sina3i (Zone Industrielle Sidi Moumen / Near Attacharouk)", district: "Sidi Moumen", taxiType: "Grand Taxi", coordinates: [33.5748, -7.5168] },
+  { name: "Depot Lissasfa (Rond-Point Lissasfa / Terminus Tramway)", district: "Lissasfa", taxiType: "Grand Taxi", coordinates: [33.5341, -7.6781] },
+  { name: "Depot L'Oulfa (Terminus / Souk L'Oulfa)", district: "Oulfa", taxiType: "Grand Taxi", coordinates: [33.5511, -7.6698] },
+  { name: "Depot Hay Hassani (Near Marjane Hay Hassani)", district: "Hay Hassani", taxiType: "Grand Taxi", coordinates: [33.5585, -7.6662] },
+  { name: "Place Maréchal / Place des Nations Unies (Near Hyatt Regency)", district: "Centre Ville", taxiType: "Grand Taxi", coordinates: [33.5945, -7.6184] },
+  { name: "Madina L'9edima (Bab Marrakech / Near Four Seasons & Corniche Access)", district: "Medina", taxiType: "Grand Taxi", coordinates: [33.5988, -7.6215] },
+  { name: "Station Rond-Point Chimicolor (Ain Sebaa)", district: "Ain Sebaa", taxiType: "Grand Taxi", coordinates: [33.6012, -7.5345] },
+  { name: "Station Place Sraghna (Derb Sultan / Habous)", district: "Derb Sultan", taxiType: "Grand Taxi", coordinates: [33.5778, -7.6052] },
+  { name: "Station Boulevard d'Anfa / Rond-Point des Sports (Bourgogne)", district: "Bourgogne", taxiType: "Grand Taxi", coordinates: [33.5918, -7.6382] },
 ];
+
+const DESTINATIONS = {
+  "Place de la Concorde (L-Hammam / Bd Lalla Yacout)": ["Oulfa", "Maarif", "Ain Diab"],
+  "Dépôt Casa-Port": ["Ain Sebaa", "Sidi Bernoussi", "Mohammedia"],
+  "Dépôt Casa-Voyageurs": ["Centre Ville", "Hay Mohammadi", "Derb Sultan"],
+  "Dépôt Garage Allal (Derb Sultan)": ["Mediouna", "Tit Mellil", "Bouskoura"],
+  "Dépôt Rond-Point Bachkou": ["Near University", "Oulfa", "Sidi Maalouf"],
+  "Dépôt L-Oulfa (Terminus / Bd Moulay Rachid)": ["Centre Ville", "Maarif", "Errahma"],
+  "Dépôt Sidi Bernoussi (Bd Imam Ali)": ["Mohammedia", "Tit Mellil", "Casa-Port"],
+  "Dépôt Ain Sebaa (L-Gara / Near Train Station)": ["Sidi Bernoussi", "Centre Ville"],
+  "Dépôt Maarif (Bd Bir Anzarane / Twin Center)": ["Grand taxi hub", "Twin Center", "Ain Diab"],
+  "Dépôt Hay Hassani (SOUK / Terminus)": ["Oulfa", "Lissasfa", "Maarif"],
+  "Dépôt Lissasfa (Route d'El Jadida / Rond Point)": ["Azemmour", "Had Soualem", "Errahma"],
+  "Dépôt Derb Omar / Bd Mohammed V": ["Centre Ville", "Casa-Voyageurs", "Regional routes"],
+  "Dépôt Sidi Moumen (Terminus Tramway Anassi)": ["Bernoussi", "Tit Mellil"],
+  "Dépôt Hay Mohammadi (Place Bouchentouf / Bd Ali Yata)": ["Casa-Voyageurs", "Sidi Bernoussi"],
+  "Dépôt Sbata (Rond Point Jamila)": ["Garage Allal", "Derb Sultan", "Ain Chock"],
+  "Dépôt Ain Chock (Bd Baghdad / Near Faculté)": ["Bachkou", "Derb Sultan", "Sidi Maalouf"],
+  "Dépôt Errahma (Ville Nouvelle / Main Roundabout)": ["Oulfa", "Lissasfa"],
+  "Dépôt Tit Mellil (Centre)": ["Garage Allal", "Bernoussi"],
+  "Dépôt Sidi Maalouf (Near Technopark)": ["Bachkou", "Shorex", "Zenith"],
+  "Dépôt Sidi Bernoussi - Tram Terminus": ["Zone Industrielle", "Mohammedia"],
+  "Depot Le Mdakra (Derb El Kabir / Mers Sultan)": ["Garage Allal", "Lalla Meryem", "Sbata", "Ben M'sik", "Sidi Othmane", "Mediouna"],
+  "L'Hay Sina3i (Zone Industrielle Sidi Moumen / Near Attacharouk)": ["Sbit (Tit Mellil / Route de Rabat)", "Sidi Bernoussi", "Ain Sebaa", "Hay Mohammadi"],
+  "Depot Lissasfa (Rond-Point Lissasfa / Terminus Tramway)": ["Errahma (Ville Nouvelle)", "Had Soualem", "Dar Bouazza", "Bouskoura", "Hay Hassani"],
+  "Depot L'Oulfa (Terminus / Souk L'Oulfa)": ["Place de la Concorde (L-Hammam)", "Maarif", "Rond-Point Bachkou", "Errahma"],
+  "Depot Hay Hassani (Near Marjane Hay Hassani)": ["Maarif", "Centre Ville", "Lissasfa", "Errahma"],
+  "Place Maréchal / Place des Nations Unies (Near Hyatt Regency)": ["Ain Diab (Corniche)", "Maarif", "Bourgogne", "Hay Hassani", "Sidi Bernoussi"],
+  "Madina L'9edima (Bab Marrakech / Near Four Seasons & Corniche Access)": ["Ain Diab (Corniche / Four Seasons)", "Phare d'El Hank", "Bourgogne", "Casa-Port"],
+  "Station Rond-Point Chimicolor (Ain Sebaa)": ["Mohammedia", "Zenata", "Sidi Bernoussi", "Al Qods"],
+  "Station Place Sraghna (Derb Sultan / Habous)": ["Ain Chock", "Californie", "Sbata", "Centre Ville"],
+  "Station Boulevard d'Anfa / Rond-Point des Sports (Bourgogne)": ["Ain Diab", "Hay Hassani", "Oulfa", "Casa-Port"],
+};
 
 const ROUTES = [
   { from: 0, to: 5, name: "Place de la Concorde to Oulfa" },
@@ -68,9 +111,9 @@ const toGpx = (name, lineString) =>
 
 /**
  * Attaches the regulated per-seat fare (day/night/Courssa basis) to each of
- * the top-20 depot documents. Keyed by depot coordinates — stable across the
- * "Station …" -> "Dépôt …" rename — and $sets name/depotName so the rename
- * lands on already-seeded databases. Re-run any time prices change (see
+ * the top-20 depot documents. Keyed by depot name so co-located depots are
+ * not all updated at once, and $sets name/depotName so renames land on
+ * already-seeded databases. Re-run any time prices change (see
  * scripts/seed-fares.js).
  */
 async function seedFares() {
@@ -79,9 +122,9 @@ async function seedFares() {
     const { depotName, ...update } = fare;
     const depot = DEPOTS.find((entry) => entry.name === depotName);
     const filter = depot
-      ? { "location.coordinates": [depot.coordinates[1], depot.coordinates[0]] }
+      ? { name: depotName }
       : { $or: [{ name: depotName }, { depotName }] };
-    const result = await Route.updateMany(filter, {
+    const result = await Route.updateOne(filter, {
       $set: { fare: update, name: depotName, depotName },
     });
     attached += result.modifiedCount || 0;
@@ -94,18 +137,21 @@ async function seedRoutes() {
 
   for (const depot of DEPOTS) {
     const [lat, lng] = depot.coordinates;
+    const destinations = DESTINATIONS[depot.name] || depot.destinations || [];
     const document = {
       name: depot.name,
       depotName: depot.name,
       taxiType: depot.taxiType,
       district: depot.district,
+      destinations,
       location: { type: "Point", coordinates: [lng, lat] },
     };
-    // Keyed by coordinates: a rerun updates (renames) the existing depot
-    // document instead of inserting a duplicate under its new name.
+    // Keyed by depot name: a rerun updates the same depot in place, and
+    // depots that share coordinates (e.g. co-located terminals) no longer
+    // overwrite one another.
     const result = await Route.updateOne(
-      { "location.coordinates": [lng, lat] },
-      { $set: { name: document.name, depotName: document.depotName, taxiType: document.taxiType, district: document.district } },
+      { name: document.name },
+      { $set: { name: document.name, depotName: document.depotName, taxiType: document.taxiType, district: document.district, destinations: document.destinations, location: document.location } },
       { upsert: true }
     );
     if (result.upsertedCount) inserted += 1;
