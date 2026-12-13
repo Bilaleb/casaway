@@ -25,7 +25,7 @@ const DEPOTS = [
   { name: "Dépôt Sidi Maalouf (Near Technopark)", district: "Sidi Maalouf", taxiType: "Grand Taxi", coordinates: [33.5421, -7.6385] },
   { name: "Dépôt Sidi Bernoussi - Tram Terminus", district: "Sidi Bernoussi", taxiType: "Grand Taxi", coordinates: [33.6152, -7.5089] },
   { name: "Depot Le Mdakra (Derb El Kabir / Mers Sultan)", district: "Mers Sultan", taxiType: "Grand Taxi", coordinates: [33.5742, -7.6018] },
-  { name: "L'Hay Sina3i (Zone Industrielle Sidi Moumen / Near Attacharouk)", district: "Sidi Moumen", taxiType: "Grand Taxi", coordinates: [33.5748, -7.5168] },
+  { name: "L'Hay Sina3i (Zone Industrielle Sidi Moumen / Near Attacharouk)", district: "Sidi Moumen", taxiType: "Grand Taxi", coordinates: [33.5708, -7.5222] },
   { name: "Depot Lissasfa (Rond-Point Lissasfa / Terminus Tramway)", district: "Lissasfa", taxiType: "Grand Taxi", coordinates: [33.5341, -7.6781] },
   { name: "Depot L'Oulfa (Terminus / Souk L'Oulfa)", district: "Oulfa", taxiType: "Grand Taxi", coordinates: [33.5511, -7.6698] },
   { name: "Depot Hay Hassani (Near Marjane Hay Hassani)", district: "Hay Hassani", taxiType: "Grand Taxi", coordinates: [33.5585, -7.6662] },
