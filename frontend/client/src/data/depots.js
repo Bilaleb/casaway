@@ -39,24 +39,17 @@ export const DEFAULT_DEPOTS = [
   { id: 30, name: 'Station Boulevard d\'Anfa / Rond-Point des Sports (Bourgogne)', district: 'Bourgogne', coordinates: [33.5918, -7.6382], taxiType: 'Grand Taxi', destinations: ['Ain Diab', 'Hay Hassani', 'Oulfa', 'Casa-Port'] },
 ];
 
-/** High-contrast minimal basemap per theme. CARTO raster tiles need a free
- *  key since Sept 2026 (unkeyed = watermark), so the keyless Esri gray
- *  canvases are the default; set VITE_CARTO_KEY for CARTO dark/positron. */
+/** Satellite basemap (Esri World Imagery) with a street/place label overlay
+ *  so roads and districts stay readable on top of the aerial photo. */
 export const CARTO_KEY = import.meta.env.VITE_CARTO_KEY || '';
-export function basemapFor(theme) {
-  const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-  if (CARTO_KEY) {
-    return {
-      url: `https://{s}.basemaps.cartocdn.com/${theme === 'light' ? 'light_all' : 'dark_all'}/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,
-      attribution: `${osm} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
-    };
-  }
-  // Street-level canvas: the OSM standard style labels every avenue, rue,
-  // boulevard and place in Casablanca with its local name.
+export function basemapFor() {
+  const attribution =
+    'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community';
   return {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    labelUrl: '',
-    attribution: osm,
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    labelUrl:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    attribution,
   };
 }
 
