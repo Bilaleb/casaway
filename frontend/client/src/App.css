@@ -1607,13 +1607,13 @@ html[dir='rtl'] .map-chip {
 }
 
 @media (max-width: 900px) {
-  /* Keep Esri/OSM attribution visible but clear of the sheet. */
+  /* Credit sits in the bottom-right corner, clear of depot popups. */
   .map-wrap .leaflet-bottom.leaflet-right {
-    top: 64px;
-    bottom: auto;
+    top: auto;
+    bottom: 10px;
     right: 10px;
     left: auto;
-    max-width: 50%;
+    max-width: 60%;
   }
 
   .leaflet-bottom.leaflet-right {
