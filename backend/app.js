@@ -39,6 +39,25 @@ app.get("/api/db-status", async (req, res) => {
   }
 });
 
+// TEMPORARY: one-off seed trigger so production can fill the database without
+// exposing MONGO_URI. Remove this route once the depots are seeded.
+const SEED_TOKEN = "cw-seed-7f3a91c25d";
+app.post("/api/seed", async (req, res) => {
+  if ((req.query.token || req.get("x-seed-token")) !== SEED_TOKEN) {
+    return res.status(404).json({ error: "Not found" });
+  }
+  const mongoose = require("mongoose");
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connect(process.env.MONGO_URI);
+    }
+    await require("./scripts/seed-routes")();
+    res.json({ seeded: true, routeCount: await Route.countDocuments() });
+  } catch (err) {
+    res.status(500).json({ seeded: false, error: err.message });
+  }
+});
+
 // Fallback catalogue used when the database is unreachable.
 const STATIONS = [
   { id: 1, name: "Place de la Concorde (L-Hammam / Bd Lalla Yacout)", district: "Centre Ville", coordinates: [33.5912, -7.6134], taxiType: "Grand Taxi", destinations: ["Oulfa", "Maarif", "Ain Diab"] },
