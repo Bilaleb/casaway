@@ -2,6 +2,7 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const Route = require("./models/Route");
+const { ensureSeeded } = require("./utils/ensure-seeded");
 
 const app = express();
 const clientBuildDirectory = path.join(__dirname, "..", "frontend", "client", "dist");
@@ -37,6 +38,17 @@ app.get("/api/db-status", async (req, res) => {
   } catch (err) {
     res.status(503).json({ connected: false, readyState: mongoose.connection.readyState, error: err.message });
   }
+});
+
+// Fill an empty database before serving depot data, so a fresh deploy never
+// shows an empty map. A failure here falls through to the fallback catalogue.
+app.use("/api", (req, res, next) => {
+  ensureSeeded()
+    .then((result) => {
+      if (result.seeded) console.log(`Auto-seeded ${result.depots} depots`);
+    })
+    .catch((error) => console.warn("Auto-seed skipped:", error.message))
+    .finally(next);
 });
 
 // Fallback catalogue used when the database is unreachable.
