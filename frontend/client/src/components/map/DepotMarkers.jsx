@@ -61,6 +61,35 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
     return () => container.removeEventListener('click', handleClick);
   }, [map, depots, onDirections]);
 
+  // Co-located depots (same rounded coordinate) would stack on top of each
+  // other. Spread each such group on a tiny ring so every marker stays
+  // clickable; unique depots keep their exact coordinate.
+  const positions = useMemo(() => {
+    const groups = new Map();
+    depots.forEach((depot) => {
+      const key = `${depot.coordinates[0].toFixed(5)},${depot.coordinates[1].toFixed(5)}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(depot);
+    });
+    const result = new Map();
+    const RADIUS_DEG = 0.0007; // ~75 m visual offset
+    groups.forEach((group) => {
+      if (group.length === 1) {
+        result.set(group[0].id, group[0].coordinates);
+        return;
+      }
+      const lngScale = Math.max(Math.cos((group[0].coordinates[0] * Math.PI) / 180), 0.2);
+      group.forEach((depot, index) => {
+        const angle = (2 * Math.PI * index) / group.length - Math.PI / 2;
+        result.set(depot.id, [
+          depot.coordinates[0] + RADIUS_DEG * Math.cos(angle),
+          depot.coordinates[1] + (RADIUS_DEG / lngScale) * Math.sin(angle),
+        ]);
+      });
+    });
+    return result;
+  }, [depots]);
+
   const icons = useMemo(() => {
     const map = new Map();
     depots.forEach((depot) => {
@@ -91,8 +120,9 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
         return (
           <Marker
             key={depot.id}
-            position={depot.coordinates}
+            position={positions.get(depot.id) ?? depot.coordinates}
             icon={icons.get(depot.id)}
+            riseOnHover
             eventHandlers={{
               click: () => onSelect?.(depot.id),
             }}
