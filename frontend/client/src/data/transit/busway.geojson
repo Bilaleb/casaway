@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "line": "BW1", "name": "Salmia 2", "code": "BW1" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.6500, 33.5400]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW1", "name": "Omar Al Khayam", "code": "BW1" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5800, 33.5700]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW2", "name": "Oulmes", "code": "BW2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.6200, 33.5300]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW2", "name": "Ouled Azzouz", "code": "BW2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5000, 33.5100]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW1", "transfer": true, "name": "Transfer BW1⇆Tram T2", "code": "BW1⇆T2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5600, 33.5650]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW2", "transfer": true, "name": "Transfer BW2⇆Tram T3", "code": "BW2⇆T3" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5550, 33.5550]
+      }
+    }
+  ]
+}

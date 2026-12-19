@@ -1,0 +1,85 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "line": "T1", "name": "Lissasfa", "code": "T1" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.6781, 33.5341]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T1", "name": "Sidi Moumen", "code": "T1" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5023, 33.5871]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T1", "transfer": true, "name": "Transfer T1⇆T3", "code": "T1⇆T3" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5800, 33.5600]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "name": "Aïn Diab Plage", "code": "T2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5900, 33.5600]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "name": "Sidi Bernoussi", "code": "T2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5200, 33.6085]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "transfer": true, "name": "Transfer T2⇆T4", "code": "T2⇆T4" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5500, 33.5750]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T3", "name": "Gare de Casa-Port", "code": "T3" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.6119, 33.6002]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T3", "name": "Hay El Wahda", "code": "T3" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5600, 33.5500]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T4", "name": "Parc de la Ligue Arabe", "code": "T4" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5500, 33.5700]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T4", "name": "Mohammed Erradi", "code": "T4" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.5000, 33.5300]
+      }
+    }
+  ]
+}

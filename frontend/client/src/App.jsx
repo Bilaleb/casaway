@@ -14,6 +14,10 @@ import TaxiFilter from './components/sidebar/TaxiFilter.jsx';
 import DepotList from './components/sidebar/DepotList.jsx';
 import EstimatedFare from './components/ui/EstimatedFare.jsx';
 import InstallGuide from './components/ui/InstallGuide.jsx';
+import LayerSwitcher from './components/LayerSwitcher';
+import RouteSummaryCard from './components/RouteSummaryCard';
+import LocateButton from './components/LocateButton';
+import { fetchRoute } from './services/routing';
 
 import Navbar from './components/header/Navbar.jsx';
 
@@ -61,6 +65,8 @@ export default function App() {
   const [fareOpen, setFareOpen] = useState(false);
   const [routeTarget, setRouteTarget] = useState(null);
   const [routeInfo, setRouteInfo] = useState(null);
+  const [leg1, setLeg1] = useState(null);
+  const [leg2, setLeg2] = useState(null);
   // The depot list starts hidden on phones: the map is the entry point and
   // the menu button reveals the list on demand.
   const [panelOpen, setPanelOpen] = useState(
@@ -230,6 +236,85 @@ export default function App() {
     };
   }, [routeTarget, position]);
 
+  // Compute the two‑leg journey: leg1 = user → nearest depot, leg2 = depot → destination.
+  useEffect(() => {
+    if (!routeTarget || !position) {
+      setLeg1(null);
+      setLeg2(null);
+      return undefined;
+    }
+    // Find the nearest depot to the user (from the full depot list)
+    const userPos = position;
+    let nearestDepot = null;
+    let nearestDist = Infinity;
+    depots.forEach((d) => {
+      const dist = haversineMeters(userPos, d.coordinates);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestDepot = d;
+      }
+    });
+    if (!nearestDepot) {
+      setLeg1(null);
+      setLeg2(null);
+      return undefined;
+    }
+    // Leg 1: user → nearest depot
+    fetchRoute(userPos, nearestDepot.coordinates)
+      .then((route) => {
+        if (route) {
+          setLeg1({
+            depotName: nearestDepot.name,
+            distanceMeters: route.distanceMeters,
+            minutes: route.minutes,
+          });
+        } else {
+          // Fallback: straight‑line estimate
+          const meters = haversineMeters(userPos, nearestDepot.coordinates);
+          setLeg1({
+            depotName: nearestDepot.name,
+            distanceMeters: meters,
+            minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+          });
+        }
+      })
+      .catch(() => {
+        // Fallback on error
+        const meters = haversineMeters(userPos, nearestDepot.coordinates);
+        setLeg1({
+          depotName: nearestDepot.name,
+          distanceMeters: meters,
+          minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+        });
+      });
+    // Leg 2: nearest depot → destination (routeTarget)
+    fetchRoute(nearestDepot.coordinates, routeTarget.coordinates)
+      .then((route) => {
+        if (route) {
+          setLeg2({
+            depotName: nearestDepot.name,
+            distanceMeters: route.distanceMeters,
+            minutes: route.minutes,
+          });
+        } else {
+          const meters = haversineMeters(nearestDepot.coordinates, routeTarget.coordinates);
+          setLeg2({
+            depotName: nearestDepot.name,
+            distanceMeters: meters,
+            minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+          });
+        }
+      })
+      .catch(() => {
+        const meters = haversineMeters(nearestDepot.coordinates, routeTarget.coordinates);
+        setLeg2({
+          depotName: nearestDepot.name,
+          distanceMeters: meters,
+          minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+        });
+      });
+  }, [routeTarget, position, depots]);
+
   const openSearch = useCallback(() => {
     setPanelOpen(true);
     requestAnimationFrame(() => {
@@ -375,6 +460,14 @@ export default function App() {
           />
         </Sidebar>
 
+        <LayerSwitcher
+          mapRef={mapRef}
+          onLayerToggle={(action, key) => {
+            // Handle layer toggle actions if needed
+            console.log('Layer toggle:', action, key);
+          }}
+        />
+
         <section className="map-wrap" aria-label={tr.mapLabel}>
           <MapContainer
             center={CASA_CENTER}
@@ -467,6 +560,16 @@ export default function App() {
           )}
         </section>
 
+        {routeInfo && leg1 && leg2 && (
+          <RouteSummaryCard
+            routeInfo={routeInfo}
+            leg1={leg1}
+            leg2={leg2}
+            onSwapDepot={() => setPanelOpen(true)}
+            onClearRoute={() => setRouteTarget(null)}
+          />
+        )}
+
         <div className="map-chip">{CITY_CHIP}</div>
 
         <div className="map-actions">
@@ -476,6 +579,8 @@ export default function App() {
               <path d="M12 8v4l3 2" />
             </svg>
           </button>
+          {/* Floating Locate Me button – glassmorphic, one‑thumb accessible */}
+          <LocateButton mapRef={mapRef} onLocate={locateMe} />
           <button type="button" onClick={locateMe} title={tr.mapLocate} aria-label={tr.mapLocate}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <circle cx="12" cy="12" r="7" />
