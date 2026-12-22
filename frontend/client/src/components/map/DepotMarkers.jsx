@@ -128,7 +128,7 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
               click: () => onSelect?.(depot.id),
             }}
           >
-            <Popup maxWidth={270}>
+            <Popup maxWidth={270} autoPanPadding={60}>
               <div
                 dangerouslySetInnerHTML={{
                   __html: popupHtml(depot, distanceMeters, labels),
