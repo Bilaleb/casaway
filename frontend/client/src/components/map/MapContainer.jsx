@@ -117,7 +117,7 @@ export function UserMarker({ position, className = '' }) {
 }
 
 /** Locator button wired to the same geolocation hook. */
-export function LocateButton({ onClick }) {
+export function LocateButton({ onClick, label = 'Locate me' }) {
   const { requestLocation } = useGeolocation();
   return (
     <button
@@ -127,7 +127,7 @@ export function LocateButton({ onClick }) {
         requestLocation();
         onClick?.();
       }}
-      aria-label="Find my position"
+      aria-label={label}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" style={{ width: 16, height: 16 }}>
         <circle cx="12" cy="12" r="7" />

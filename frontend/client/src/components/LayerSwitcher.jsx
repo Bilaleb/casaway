@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
+import { STRINGS } from '../data/depots.js';
 
 /**
  * LayerSwitcher – a horizontal pill bar over the map.
  * Toggles the multimodal transit layers (Tramway, Busway, Casabus).
  * Each layer is a Leaflet GeoJSON layer that is fetched once and
- * added to or removed from the map on toggle.
+ * added to or removed from the map on toggle. Labels come from the
+ * active locale dictionary.
  */
 const LAYER_URLS = {
   tramway: '/data/transit/tramway.geojson',
@@ -38,16 +40,25 @@ function pointToLayer(feature, latlng, palette) {
   });
 }
 
-function bindStationPopup(feature, layer) {
-  const props = feature.properties || {};
-  const name = props.name || 'Station';
-  const code = props.code || '';
-  const transfer = props.transfer ? '<br/><em>Transfer point</em>' : '';
-  layer.bindPopup(`<b>${name} ${code}</b>${transfer}`);
+function bindStationPopup(t) {
+  return (feature, layer) => {
+    const props = feature.properties || {};
+    const code = props.code || '';
+    let title;
+    if (props.type === 'line') {
+      title = props.line?.startsWith('BW') ? t.lineBus(code) : t.lineTram(code);
+    } else if (props.transfer) {
+      title = `${t.transferPoint} ${code}`;
+    } else {
+      title = `${props.name || t.stationDefault} ${code}`;
+    }
+    layer.bindPopup(`<b>${title}</b>`);
+  };
 }
 
-export default function LayerSwitcher({ onLayerToggle }) {
+export default function LayerSwitcher({ onLayerToggle, labels = {} }) {
   const map = useMap();
+  const t = { ...STRINGS.en, ...labels };
   const [active, setActive] = useState({
     tramway: false,
     busway: false,
@@ -69,10 +80,11 @@ export default function LayerSwitcher({ onLayerToggle }) {
     return undefined;
   }, []);
 
-  // Create one GeoJSON layer per transit mode. Data is fetched once.
+  // Create one GeoJSON layer per transit mode. Data is fetched once per locale.
   useEffect(() => {
     if (!map) return undefined;
     let cancelled = false;
+    const popupBinder = bindStationPopup(t);
 
     async function loadLayer(key, palette, fallback) {
       try {
@@ -83,7 +95,7 @@ export default function LayerSwitcher({ onLayerToggle }) {
         const layer = L.geoJSON(data, {
           style: (feature) => lineStyle(feature, palette, fallback),
           pointToLayer: (feature, latlng) => pointToLayer(feature, latlng, palette),
-          onEachFeature: bindStationPopup,
+          onEachFeature: popupBinder,
         });
         layersRef.current[key] = layer;
         if (activeRef.current[key]) layer.addTo(map);
@@ -104,7 +116,9 @@ export default function LayerSwitcher({ onLayerToggle }) {
       });
       layersRef.current = {};
     };
-  }, [map]);
+    // Reload when the locale changes so popups use the new language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, labels]);
 
   // Add or remove layers when the active set changes.
   useEffect(() => {
@@ -120,7 +134,7 @@ export default function LayerSwitcher({ onLayerToggle }) {
             const layer = L.geoJSON(data, {
               style: () => ({ color: '#64748b', weight: 2, opacity: 0.7 }),
               pointToLayer: (feature, latlng) => pointToLayer(feature, latlng, {}),
-              onEachFeature: bindStationPopup,
+              onEachFeature: bindStationPopup(t),
             });
             layersRef.current[key] = layer;
             if (activeRef.current[key]) layer.addTo(map);
@@ -136,6 +150,7 @@ export default function LayerSwitcher({ onLayerToggle }) {
         map.removeLayer(layer);
       }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, map]);
 
   const handleToggle = (key) => {
@@ -148,28 +163,14 @@ export default function LayerSwitcher({ onLayerToggle }) {
       ref={containerRef}
       className="layer-switcher flex gap-1 overflow-x-auto md:gap-2 md:overflow-visible"
       role="group"
-      aria-label="Transit layers"
-      style={{
-        position: 'absolute',
-        top: 12,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 800,
-        maxWidth: 'calc(100% - 24px)',
-        backdropFilter: 'blur(20px)',
-        background: 'rgba(255, 255, 255, 0.85)',
-        border: '1px solid rgba(0, 0, 0, 0.1)',
-        borderRadius: '16px',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-        padding: '6px 10px',
-      }}
+      aria-label={t.transitLayers}
     >
       <button
         type="button"
         className={`pill ${active.tramway ? 'pill-active' : ''}`}
         onClick={() => handleToggle('tramway')}
         aria-pressed={active.tramway}
-        title="Tramway"
+        title={t.layerTramway}
       >
         <span
           aria-hidden="true"
@@ -179,10 +180,10 @@ export default function LayerSwitcher({ onLayerToggle }) {
             height: 10,
             borderRadius: '50%',
             background: '#a22ab2',
-            marginRight: 6,
+            marginInlineEnd: 6,
           }}
         />
-        <span>Tramway</span>
+        <span>{t.layerTramway}</span>
       </button>
 
       <button
@@ -190,7 +191,7 @@ export default function LayerSwitcher({ onLayerToggle }) {
         className={`pill ${active.busway ? 'pill-active' : ''}`}
         onClick={() => handleToggle('busway')}
         aria-pressed={active.busway}
-        title="Busway"
+        title={t.layerBusway}
       >
         <span
           aria-hidden="true"
@@ -200,10 +201,10 @@ export default function LayerSwitcher({ onLayerToggle }) {
             height: 10,
             borderRadius: '50%',
             background: '#f97316',
-            marginRight: 6,
+            marginInlineEnd: 6,
           }}
         />
-        <span>Busway</span>
+        <span>{t.layerBusway}</span>
       </button>
 
       <button
@@ -211,7 +212,7 @@ export default function LayerSwitcher({ onLayerToggle }) {
         className={`pill ${active.casabus ? 'pill-active' : ''}`}
         onClick={() => handleToggle('casabus')}
         aria-pressed={active.casabus}
-        title="Casabus"
+        title={t.layerCasabus}
       >
         <span
           aria-hidden="true"
@@ -221,10 +222,10 @@ export default function LayerSwitcher({ onLayerToggle }) {
             height: 10,
             borderRadius: '50%',
             background: '#64748b',
-            marginRight: 6,
+            marginInlineEnd: 6,
           }}
         />
-        <span>Casabus</span>
+        <span>{t.layerCasabus}</span>
       </button>
     </div>
   );

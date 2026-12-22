@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { formatDistance, haversineMeters } from '../../utils/geo.js';
+import { localizeTaxiType, STRINGS } from '../../data/depots.js';
 
 /**
  * Individual depot row for the sidebar list.
@@ -14,8 +15,9 @@ const DepotCard = memo(function DepotCard({
   onSelect,
   onDirections,
   showDestinations = false,
-  destinationsLabel = 'Destinations',
-  directionsLabel = 'Directions',
+  destinationsLabel = STRINGS.en.destinationsLabel,
+  directionsLabel = STRINGS.en.directions,
+  taxiTypes,
 }) {
   const distanceMeters =
     userPosition != null
@@ -35,7 +37,7 @@ const DepotCard = memo(function DepotCard({
         <span className="station-main">
           <span className="station-name">{depot.name}</span>
           <span className="station-sub">
-            {depot.district} · {depot.taxiType}
+            {depot.district} · {localizeTaxiType({ taxiTypes }, depot.taxiType)}
           </span>
           {showDestinations && depot.destinations?.length > 0 && (
             <span className="station-destinations">
@@ -46,7 +48,7 @@ const DepotCard = memo(function DepotCard({
 
         <span className="station-meta-right">
           {distanceMeters != null && (
-            <span className="station-dist-pill">
+            <span className="station-dist-pill" dir="ltr">
               {formatDistance(distanceMeters)}
             </span>
           )}

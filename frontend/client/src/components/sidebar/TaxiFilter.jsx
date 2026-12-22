@@ -5,6 +5,7 @@ import { STRINGS } from '../../data/depots.js';
  * Horizontal filter bar for taxi type, district, and Near Me.
  * "Near Me" triggers the geolocation hook from the parent app so the
  * hook can handle permissions, notices, and fallback filter state.
+ * Labels come from the active locale dictionary passed by the parent.
  */
 function FilterPill({ id, label, active, onClick }) {
   return (
@@ -51,7 +52,9 @@ export default memo(function TaxiFilter({
   onNear,
   nearAvailable = false,
   _nearLoading = false,
+  labels = {},
 }) {
+  const t = { ...STRINGS.en, ...labels };
   const handleFilter = useCallback(
     (id) => {
       if (id === 'near' && !nearAvailable) {
@@ -64,12 +67,12 @@ export default memo(function TaxiFilter({
   );
 
   return (
-    <div className="filter-row" role="group" aria-label="Taxi filters">
+    <div className="filter-row" role="group" aria-label={t.filterAria}>
       {filters.map((f) => (
         <FilterPill
           key={f.id}
           id={f.id}
-          label={STRINGS.en[f.labelKey] ?? f.label}
+          label={(f.labelKey ? t[f.labelKey] : undefined) ?? f.label}
           active={value === f.id}
           onClick={handleFilter}
         />

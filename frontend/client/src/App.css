@@ -498,7 +498,8 @@ select:focus,
 }
 
 .sidebar {
-  inset: 16px auto 16px 16px;
+  inset-block: 16px;
+  inset-inline: 16px auto;
   width: var(--sidebar-width);
   max-height: none;
   padding: 22px;
@@ -508,39 +509,19 @@ select:focus,
 
 .map-search {
   top: 16px;
-  left: calc(var(--sidebar-width) + 32px);
+  inset-inline-start: calc(var(--sidebar-width) + 32px);
   width: min(470px, calc(100% - var(--sidebar-width) - 100px));
 }
 
 .map-actions {
   top: 16px;
-  right: 16px;
+  inset-inline-end: 16px;
 }
 
 .map-chip {
   top: auto;
   bottom: 16px;
-  right: 16px;
-}
-
-html[dir='rtl'] .sidebar {
-  left: auto;
-  right: 16px;
-}
-
-html[dir='rtl'] .map-search {
-  left: auto;
-  right: calc(var(--sidebar-width) + 32px);
-}
-
-html[dir='rtl'] .map-actions {
-  right: auto;
-  left: 16px;
-}
-
-html[dir='rtl'] .map-chip {
-  right: auto;
-  left: 16px;
+  inset-inline-end: 16px;
 }
 
 /* ---------- 9. Map surfaces ---------- */
@@ -559,7 +540,9 @@ html:not([data-theme='dark']) .leaflet-tile-pane {
 }
 
 .leaflet-control-attribution {
-  border-radius: var(--r-sm) 0 0 0;
+  border-start-start-radius: var(--r-sm);
+  direction: ltr;
+  unicode-bidi: isolate;
   background: rgba(255, 255, 255, 0.86) !important;
   color: #5f7d92 !important;
   -webkit-backdrop-filter: blur(10px);
@@ -819,13 +802,13 @@ a,
 
   .map-search {
     top: 10px;
-    left: 10px;
+    inset-inline-start: 10px;
     width: calc(100% - 76px);
   }
 
   .map-actions {
     top: 10px;
-    right: 10px;
+    inset-inline-end: 10px;
   }
 
   .map-actions button {
@@ -846,7 +829,7 @@ a,
 
   .footer-report {
     width: 100%;
-    margin-left: 0;
+    margin-inline-start: 0;
     padding: 11px;
     font-size: 11.5px;
   }
@@ -1017,7 +1000,7 @@ html[data-theme='dark'] .map-shell {
 .locale-menu {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 40;
   min-width: 168px;
   margin: 0;
@@ -1043,7 +1026,7 @@ html[data-theme='dark'] .map-shell {
   background: transparent;
   color: var(--ink-soft);
   font-size: 13px;
-  text-align: left;
+  text-align: start;
 }
 
 .locale-opt:hover {
@@ -1144,8 +1127,7 @@ html[data-theme='dark'] .map-shell {
   .map-wrap { position: absolute; inset: 10px; }
   .sidebar {
     position: absolute;
-    left: 10px;
-    right: 10px;
+    inset-inline: 10px;
     bottom: 10px;
     z-index: 500;
     max-height: min(46dvh, 400px);
@@ -1153,7 +1135,7 @@ html[data-theme='dark'] .map-shell {
     border-radius: var(--r-lg);
   }
   .side-head h2 { font-size: 20px; }
-  .map-actions { top: auto; bottom: calc(min(46dvh, 400px) + 22px); right: 10px; }
+  .map-actions { top: 10px; inset-inline-end: 10px; bottom: auto; }
   .map-chip { display: none; }
 }
 
@@ -1226,7 +1208,7 @@ html[data-theme='dark'] .map-shell {
 }
 
 .top-actions {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1251,11 +1233,6 @@ html[data-theme='dark'] .map-shell {
 .theme-toggle-btn svg,
 .locale-btn svg {
   flex: none;
-}
-
-html[dir='rtl'] .top-actions {
-  margin-left: 0;
-  margin-right: auto;
 }
 
 /* ---- Content row ---- */
@@ -1300,7 +1277,7 @@ html[dir='rtl'] .top-actions {
 
 .search-box svg {
   position: absolute;
-  left: 13px;
+  inset-inline-start: 13px;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
@@ -1312,7 +1289,8 @@ html[dir='rtl'] .top-actions {
   /* 16px keeps iOS Safari from auto-zooming the page on focus, which
      otherwise scrolls the fixed shell and strands the footer. */
   font-size: 16px;
-  padding: 11px 40px 11px 38px;
+  padding-block: 11px;
+  padding-inline: 38px 40px;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: #fff;
@@ -1328,26 +1306,11 @@ html[dir='rtl'] .top-actions {
 
 .search-clear {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
   cursor: pointer;
-}
-
-html[dir='rtl'] .search-box svg {
-  left: auto;
-  right: 13px;
-}
-
-html[dir='rtl'] .search-box input {
-  padding-left: 40px;
-  padding-right: 38px;
-}
-
-html[dir='rtl'] .search-clear {
-  right: auto;
-  left: 8px;
 }
 
 /* ---- Depot rows ---- */
@@ -1362,7 +1325,7 @@ html[dir='rtl'] .search-clear {
   align-items: center;
   gap: 10px;
   width: 100%;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   flex: none;
 }
@@ -1371,6 +1334,7 @@ html[dir='rtl'] .search-clear {
 .station-dot,
 .station-dist-pill {
   flex: none;
+  white-space: nowrap;
 }
 
 .station-main {
@@ -1436,7 +1400,7 @@ html[dir='rtl'] .search-clear {
 .map-actions {
   position: absolute;
   top: 16px;
-  right: 16px;
+  inset-inline-end: 16px;
   z-index: 800;
   display: flex;
   gap: 8px;
@@ -1444,8 +1408,8 @@ html[dir='rtl'] .search-clear {
 
 .map-chip {
   position: absolute;
-  left: auto;
-  right: 16px;
+  inset-inline-start: auto;
+  inset-inline-end: 16px;
   top: auto;
   bottom: 16px;
   z-index: 700;
@@ -1455,16 +1419,6 @@ html[dir='rtl'] .search-clear {
   white-space: nowrap;
 }
 
-html[dir='rtl'] .map-actions {
-  right: auto;
-  left: 16px;
-}
-
-html[dir='rtl'] .map-chip {
-  right: auto;
-  left: 16px;
-}
-
 /* ---- Footer row ---- */
 .app-footer {
   display: flex;
@@ -1472,8 +1426,6 @@ html[dir='rtl'] .map-chip {
   gap: 14px;
   flex-wrap: wrap;
   min-height: 40px;
-  /* English legal sentence: keep its own reading direction in RTL locales. */
-  direction: ltr;
 }
 
 /* ---- Tablet / phone ---- */
@@ -1492,8 +1444,7 @@ html[dir='rtl'] .map-chip {
 
   .sidebar {
     position: absolute;
-    left: 10px;
-    right: 10px;
+    inset-inline: 10px;
     bottom: 10px;
     width: auto;
     max-height: min(48dvh, 430px);
@@ -1503,8 +1454,7 @@ html[dir='rtl'] .map-chip {
     background: rgba(255, 255, 255, 0.94);
   }
 
-  .map-actions { top: 10px; right: 10px; }
-  html[dir='rtl'] .map-actions { right: auto; left: 10px; }
+  .map-actions { top: 10px; inset-inline-end: 10px; bottom: auto; }
   .map-chip { display: none; }
 
   .brand-copy span {
@@ -1813,10 +1763,6 @@ body {
   color: #fff;
 }
 
-html[dir='rtl'] .station-dir {
-  align-self: flex-start;
-}
-
 /* ---- Tools row (destinations + fare) ---- */
 .list-tools {
   display: flex;
@@ -1837,7 +1783,7 @@ html[dir='rtl'] .station-dir {
 .sheet-close-btn {
   position: absolute;
   top: -4px;
-  right: -2px;
+  inset-inline-end: -2px;
   display: none;
   width: 34px;
   height: 34px;
@@ -1854,11 +1800,6 @@ html[dir='rtl'] .station-dir {
   height: 16px;
 }
 
-html[dir='rtl'] .sheet-close-btn {
-  right: auto;
-  left: -2px;
-}
-
 @media (max-width: 900px) {
   /* The sheet must sit above the map action buttons so its close control
      is always tappable. */
@@ -1872,12 +1813,7 @@ html[dir='rtl'] .sheet-close-btn {
   }
 
   .side-head {
-    padding-right: 42px;
-  }
-
-  html[dir='rtl'] .side-head {
-    padding-right: 0;
-    padding-left: 42px;
+    padding-inline-end: 42px;
   }
 
   .side-head p:last-child {
@@ -1977,7 +1913,7 @@ html[dir='rtl'] .sheet-close-btn {
 .modal-close {
   position: absolute;
   top: 10px;
-  right: 10px;
+  inset-inline-end: 10px;
   z-index: 2;
   display: grid;
   place-items: center;
@@ -1993,11 +1929,6 @@ html[dir='rtl'] .sheet-close-btn {
 .modal-close svg {
   width: 16px;
   height: 16px;
-}
-
-html[dir='rtl'] .modal-close {
-  right: auto;
-  left: 10px;
 }
 
 /* Compact the sheet on phones so depots stay visible without scrolling. */
@@ -2120,7 +2051,7 @@ html[dir='rtl'] .modal-close {
 .route-card {
   position: absolute;
   top: 58px;
-  left: 12px;
+  inset-inline-start: 12px;
   z-index: 700;
   display: flex;
   align-items: center;
@@ -2194,11 +2125,6 @@ html[dir='rtl'] .modal-close {
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
-}
-
-html[dir='rtl'] .route-card {
-  left: auto;
-  right: 12px;
 }
 
 /* Keep an open depot popup above the floating map controls. */
@@ -2651,4 +2577,95 @@ html[dir='rtl'] .route-card {
   transform: rotate(-45deg);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   margin: 6px auto 0;
+}
+
+/* =============================================================
+   i18n / RTL support
+   ============================================================= */
+
+/* Keep Leaflet panes (attribution, popups, overlays) inside the map's own
+   stacking context so floating cards can sit above them cleanly. */
+.map-wrap {
+  isolation: isolate;
+}
+
+/* Mirror only the directional route arrows in RTL; other icons stay put. */
+.bidi-arrow {
+  display: inline-block;
+}
+
+html[dir='rtl'] .bidi-arrow,
+html[dir='rtl'] .route-icon {
+  transform: scaleX(-1);
+}
+
+/* Leaflet popups follow the page direction; the Esri credit stays LTR. */
+.leaflet-popup-content {
+  direction: inherit;
+  text-align: start;
+}
+
+/* Transit layer switcher pill bar (over the map, top centred). */
+.layer-switcher {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 800;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.pill-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  /* Leave the top-end action buttons clear: the pills sit on their own row. */
+  .layer-switcher {
+    top: 64px;
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+    justify-content: center;
+  }
+
+  .route-card {
+    top: 116px;
+  }
+
+  /* The summary sheet repeats the destination card: hide the small card. */
+  .casaway-app:has(.route-summary-card) .route-card {
+    display: none;
+  }
+
+  /* Keep the map credit above the route summary sheet. */
+  .casaway-app:has(.route-summary-card) .map-wrap .leaflet-bottom.leaflet-right {
+    bottom: calc(300px + env(safe-area-inset-bottom));
+  }
 }

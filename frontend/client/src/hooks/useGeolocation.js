@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { STRINGS } from '../data/depots.js';
 
 const THEME_KEY = 'casaway-theme';
 
@@ -22,7 +21,11 @@ export function readStoredTheme() {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
-/** Current user position as [lat, lon] or null. */
+/**
+ * Current user position as [lat, lon] or null.
+ * `notice` is a dictionary key ('locating' | 'locationDenied' | '') so the
+ * caller can render it in the active language, even after a locale switch.
+ */
 export function useGeolocation() {
   const [position, setPosition] = useState(null);
   const [notice, setNotice] = useState('');
@@ -30,10 +33,10 @@ export function useGeolocation() {
 
   const requestLocation = () => {
     if (!navigator.geolocation) {
-      setNotice(STRINGS.en.locationDenied);
+      setNotice('locationDenied');
       return;
     }
-    setNotice(STRINGS.en.locating);
+    setNotice('locating');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (!mountedRef.current) return;
@@ -42,7 +45,7 @@ export function useGeolocation() {
       },
       () => {
         if (!mountedRef.current) return;
-        setNotice(STRINGS.en.locationDenied);
+        setNotice('locationDenied');
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
     );

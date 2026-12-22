@@ -32,8 +32,6 @@ import { formatDistance, haversineMeters } from './utils/geo.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useGeolocation, readStoredLocale } from './hooks/useGeolocation.js';
 
-const CITY_CHIP = 'CASABLANCA · 33.5731° N / 7.5898° W';
-
 /**
  * Phone platform for the install sheet: 'ios', 'android' or null.
  * iPadOS reports itself as a Mac, hence the touch-point check.
@@ -81,6 +79,7 @@ export default function App() {
     const root = document.documentElement;
     root.lang = locale;
     root.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    document.title = tr.docTitle;
     try {
       localStorage.setItem('casaway-locale', locale);
     } catch {
@@ -310,12 +309,14 @@ export default function App() {
           description={position ? tr.locating : tr.heroBody}
           onClose={() => setPanelOpen(false)}
           closeLabel={tr.closePanel}
+          ariaLabel={tr.sidebarAria}
         >
           <SidebarSearch
             query={query}
             onQueryChange={setQuery}
             placeholder={tr.searchPlaceholder}
             label={tr.searchLabel}
+            clearLabel={tr.searchClear}
             showClear={true}
             onClear={() => setQuery('')}
           />
@@ -361,6 +362,7 @@ export default function App() {
               requestLocation();
             }}
             nearAvailable={!!position}
+            labels={tr}
           />
 
           <div className="list-tools">
@@ -401,6 +403,7 @@ export default function App() {
             showDestinations={showDestinations}
             destinationsLabel={tr.destinationsLabel}
             directionsLabel={tr.directions}
+            taxiTypes={tr.taxiTypes}
             onDirections={handleDirections}
           />
         </Sidebar>
@@ -427,7 +430,7 @@ export default function App() {
                 opacity={1}
               />
             )}
-            <LayerSwitcher />
+            <LayerSwitcher labels={tr} />
             <FlyTo position={placeCenter ? [placeCenter.lat, placeCenter.lng] : position} />
             <UserMarker position={position} />
             <PlaceMarker position={placeCenter ? [placeCenter.lat, placeCenter.lng] : null} />
@@ -438,7 +441,7 @@ export default function App() {
               onDirections={handleDirections}
               userPosition={placeCenter ? [placeCenter.lat, placeCenter.lng] : position}
               labels={{
-                destinations: tr.destinationsLabel,
+                destinationsLabel: tr.destinationsLabel,
                 directions: tr.directions,
                 travel: tr.travelOptions,
                 walk: tr.travelWalking,
@@ -450,6 +453,7 @@ export default function App() {
                 travelNeedLocation: tr.travelNeedLocation,
                 minutes: tr.minutes,
                 kmFromYou: tr.kmFromYou,
+                taxiTypes: tr.taxiTypes,
               }}
             />
 
@@ -486,11 +490,20 @@ export default function App() {
               <div className="route-copy">
                 <strong>{routeTarget.name}</strong>
                 <span>
-                  {routeInfo
-                    ? `${formatDistance(routeInfo.meters)} · ~${routeInfo.minutes} min${routeInfo.direct ? ` · ${tr.routeDirect}` : ''}`
-                    : position
-                      ? tr.routeLoading
-                      : tr.routeNeedLocation}
+                  {routeInfo ? (
+                    routeInfo.meters < 1 ? (
+                      tr.routeAtThisDepot
+                    ) : (
+                      <bdi dir="ltr">
+                        {formatDistance(routeInfo.meters)} · {tr.minutes(routeInfo.minutes)}
+                        {routeInfo.direct ? ` · ${tr.routeDirect}` : ''}
+                      </bdi>
+                    )
+                  ) : position ? (
+                    tr.routeLoading
+                  ) : (
+                    tr.routeNeedLocation
+                  )}
                 </span>
               </div>
               {!position && (
@@ -508,19 +521,20 @@ export default function App() {
               </button>
             </div>
           )}
+
+          {routeInfo && leg1 && leg2 && (
+            <RouteSummaryCard
+              routeInfo={routeInfo}
+              leg1={leg1}
+              leg2={leg2}
+              labels={tr}
+              onSwapDepot={() => setPanelOpen(true)}
+              onClearRoute={() => setRouteTarget(null)}
+            />
+          )}
         </section>
 
-        {routeInfo && leg1 && leg2 && (
-          <RouteSummaryCard
-            routeInfo={routeInfo}
-            leg1={leg1}
-            leg2={leg2}
-            onSwapDepot={() => setPanelOpen(true)}
-            onClearRoute={() => setRouteTarget(null)}
-          />
-        )}
-
-        <div className="map-chip">{CITY_CHIP}</div>
+        <div className="map-chip">{tr.cityChip}</div>
 
         <div className="map-actions">
           <button type="button" onClick={resetView} title={tr.mapReset} aria-label={tr.mapReset}>
@@ -529,8 +543,8 @@ export default function App() {
               <path d="M12 8v4l3 2" />
             </svg>
           </button>
-          {/* Floating Locate Me button – glassmorphic, one‑thumb accessible */}
-          <LocateButton onLocate={locateMe} />
+          {/* Locate Me button in the map action row */}
+          <LocateButton onLocate={locateMe} label={tr.locateAria} />
         </div>
       </div>
 
@@ -561,8 +575,8 @@ export default function App() {
 
             <EstimatedFare
               onLocate={requestLocation}
-              locating={notice === tr.locating}
-              notice={notice && notice !== tr.locating ? notice : ''}
+              locating={notice === 'locating'}
+              notice={notice === 'locationDenied' ? tr.locationDenied : ''}
               labels={{
                 title: tr.fareTitle,
                 day: tr.fareDay,

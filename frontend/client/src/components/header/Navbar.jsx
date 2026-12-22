@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LOCALES } from '../../data/depots.js';
+import { LOCALES, STRINGS } from '../../data/depots.js';
 
 /**
  * Top bar chrome for Casaway.
@@ -56,7 +56,7 @@ export default function Navbar({
         </div>
         <div className="brand-copy">
           <h1>{brandName}</h1>
-          <span>{tagline ?? labels.tagline ?? 'Your Casa, your way'}</span>
+          <span>{tagline ?? labels.tagline ?? STRINGS.en.tagline}</span>
         </div>
       </div>
 
@@ -67,7 +67,7 @@ export default function Navbar({
             <span>
               {depotCount != null && labels.depotCount
                 ? labels.depotCount(depotCount)
-                : 'Live'}
+                : STRINGS.en.depotCount(depotCount)}
             </span>
           </div>
         )}
@@ -76,8 +76,8 @@ export default function Navbar({
           type="button"
           className="header-icon-btn"
           onClick={onSearchOpen}
-          aria-label={labels.searchToggle ?? 'Search stations'}
-          title={labels.searchToggle ?? 'Search stations'}
+          aria-label={labels.searchToggle ?? STRINGS.en.searchToggle}
+          title={labels.searchToggle ?? STRINGS.en.searchToggle}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -89,9 +89,9 @@ export default function Navbar({
           type="button"
           className={`header-icon-btn menu-btn ${menuOpen ? 'is-on' : ''}`}
           onClick={onMenuToggle}
-          aria-label={labels.menuLabel ?? 'Show or hide the station panel'}
+          aria-label={labels.menuLabel ?? STRINGS.en.menuLabel}
           aria-expanded={menuOpen}
-          title={labels.menuLabel ?? 'Show or hide the station panel'}
+          title={labels.menuLabel ?? STRINGS.en.menuLabel}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16" />
@@ -105,7 +105,7 @@ export default function Navbar({
             onClick={() => setLocaleOpen((open) => !open)}
             aria-haspopup="listbox"
             aria-expanded={localeOpen}
-            aria-label={labels.localeLabel ?? 'Language'}
+            aria-label={labels.localeLabel ?? STRINGS.en.localeLabel}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
@@ -131,7 +131,7 @@ export default function Navbar({
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.16 }}
                 role="listbox"
-                aria-label={labels.localeLabel ?? 'Language'}
+                aria-label={labels.localeLabel ?? STRINGS.en.localeLabel}
               >
                 {LOCALES.map((option) => (
                   <li key={option.code}>

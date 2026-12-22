@@ -1,4 +1,5 @@
 import { formatDistance, haversineMeters } from '../../utils/geo.js';
+import { STRINGS } from '../../data/depots.js';
 import DepotCard from './DepotCard.jsx';
 
 /**
@@ -18,6 +19,7 @@ export default function DepotList({
   showDestinations = false,
   destinationsLabel,
   directionsLabel,
+  taxiTypes,
 }) {
   const list = [...depots];
 
@@ -32,7 +34,7 @@ export default function DepotList({
   if (list.length === 0) {
     return (
       <div className="no-results">
-        {noResultsMessage ?? 'No depots match this search. Try another district or taxi type.'}
+        {noResultsMessage ?? STRINGS.en.noResults}
       </div>
     );
   }
@@ -50,6 +52,7 @@ export default function DepotList({
           showDestinations={showDestinations}
           destinationsLabel={destinationsLabel}
           directionsLabel={directionsLabel}
+          taxiTypes={taxiTypes}
         />
       ))}
     </div>

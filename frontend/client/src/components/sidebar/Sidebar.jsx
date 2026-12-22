@@ -1,3 +1,5 @@
+import { STRINGS } from '../../data/depots.js';
+
 /**
  * Sidebar chrome for the Casaway depot explorer.
  *
@@ -6,19 +8,20 @@
  * responsive panel.
  */
 export function Sidebar({
-  eyebrow = 'Casa / Mobility atlas',
-  heading = 'Find your next taxi.',
+  eyebrow = STRINGS.en.atlasLabel,
+  heading = STRINGS.en.heroTitle,
   subheading,
   description,
   children,
   className,
   onClose,
-  closeLabel = 'Close the station panel',
+  closeLabel = STRINGS.en.closePanel,
+  ariaLabel = STRINGS.en.sidebarAria,
 }) {
   return (
     <aside
       className={`sidebar ${className ?? ''}`}
-      aria-label="Taxi station explorer"
+      aria-label={ariaLabel}
     >
       <div className="side-head">
         <p className="eyebrow">{eyebrow}</p>
@@ -54,6 +57,7 @@ export function SidebarSearch({
   label,
   showClear = false,
   onClear,
+  clearLabel = STRINGS.en.searchClear,
 }) {
   return (
     <div className="search-wrap">
@@ -64,18 +68,18 @@ export function SidebarSearch({
         </svg>
         <input
           type="search"
-          placeholder={placeholder ?? 'Filter depots, districts, destinations'}
+          placeholder={placeholder ?? STRINGS.en.searchPlaceholder}
           autoComplete="off"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          aria-label={label ?? 'Filter depots'}
+          aria-label={label ?? STRINGS.en.searchLabel}
         />
         {showClear && query && (
           <button
             type="button"
             className="search-clear"
             onClick={onClear}
-            aria-label="Clear search"
+            aria-label={clearLabel}
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
               <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

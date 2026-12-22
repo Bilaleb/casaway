@@ -1,20 +1,20 @@
 /**
- * Floating glassmorphic "Locate Me" button.
+ * Glassmorphic "Locate Me" button shown in the map action row.
  * Calls the parent's onLocate handler, which requests the user position,
  * centres the map on it and lists the nearest depots.
  */
-export default function LocateButton({ onLocate }) {
+export default function LocateButton({ onLocate, label = 'Locate me' }) {
   return (
     <button
       type="button"
-      className="locate-fab fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-md border border-white/10 shadow-lg transition-transform hover:scale-110"
+      className="locate-fab flex items-center justify-center transition-transform hover:scale-110"
       style={{
         background: 'rgba(255, 255, 255, 0.7)',
         backdropFilter: 'blur(20px)',
       }}
       onClick={onLocate}
-      aria-label="Locate me"
-      title="Locate me"
+      aria-label={label}
+      title={label}
     >
       <svg
         width="20"

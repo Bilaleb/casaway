@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Casaway",
   "short_name": "Casaway",
-  "description": "Casablanca Grand & Petit Taxi Depots & GPX Route Navigator",
+  "description": "Casaway (كازاواي) — Casablanca taxi stations, tramway and busway layers, and two-leg routes",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

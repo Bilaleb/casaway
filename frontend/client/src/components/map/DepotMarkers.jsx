@@ -2,17 +2,18 @@ import { useEffect, useMemo } from 'react';
 import { Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { haversineMeters, escapeHtml } from '../../utils/geo.js';
+import { localizeTaxiType } from '../../data/depots.js';
 
 // Average city speeds used for the per-depot travel estimates.
 const WALK_KMH = 4.8;
 const DRIVE_KMH = 24;
 
-function travelHtml(labels, distanceMeters) {
+function travelHtml(text, distanceMeters) {
   if (distanceMeters == null) {
     return `
   <div class="travel-options">
-    <b>${labels.travel}</b>
-    <p class="travel-hint">${labels.travelNeedLocation}</p>
+    <b>${escapeHtml(text.travel)}</b>
+    <p class="travel-hint">${escapeHtml(text.travelNeedLocation)}</p>
   </div>
 `.trim();
   }
@@ -21,10 +22,10 @@ function travelHtml(labels, distanceMeters) {
   const driveMinutes = Math.max(1, Math.round((km / DRIVE_KMH) * 60));
   return `
   <div class="travel-options">
-    <b>${labels.travel}</b>
-    <div class="travel-item"><span class="travel-icon">🚶</span> ${labels.walk}: ${labels.minutes(walkMinutes)}</div>
-    <div class="travel-item"><span class="travel-icon">🚗</span> ${labels.taxi}: ${labels.minutes(driveMinutes)}</div>
-    <div class="travel-item"><span class="travel-icon">🚌</span> ${labels.transit}: ${labels.transitNote}</div>
+    <b>${escapeHtml(text.travel)}</b>
+    <div class="travel-item"><span class="travel-icon">🚶</span> ${escapeHtml(text.walk)}: <bdi>${escapeHtml(text.minutes(walkMinutes))}</bdi></div>
+    <div class="travel-item"><span class="travel-icon">🚗</span> ${escapeHtml(text.taxi)}: <bdi>${escapeHtml(text.minutes(driveMinutes))}</bdi></div>
+    <div class="travel-item"><span class="travel-icon">🚌</span> ${escapeHtml(text.transit)}: ${escapeHtml(text.transitNote)}</div>
   </div>
 `.trim();
 }
@@ -143,29 +144,28 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
 
 function popupHtml(depot, distanceMeters, labels = {}) {
   const text = {
-    destinations: 'Destinations',
-    travel: 'Getting there',
-    walk: 'Walk',
-    walkTime: '15–30 min',
-    taxi: 'Taxi',
-    taxiTime: '5–15 min',
-    transit: 'Bus/tram',
-    transitNote: 'available nearby',
-    travelNeedLocation: 'Allow location to see travel times.',
-    minutes: (n) => `${n} min`,
-    ...labels,
+    destinations: labels.destinationsLabel ?? labels.destinations ?? 'Destinations',
+    travel: labels.travelOptions ?? labels.travel ?? 'Getting there',
+    walk: labels.travelWalking ?? labels.walk ?? 'Walk',
+    taxi: labels.travelDriving ?? labels.taxi ?? 'Taxi',
+    transit: labels.travelTransit ?? labels.transit ?? 'Bus/tram',
+    transitNote:
+      labels.travelTransitNote ?? labels.transitNote ?? 'available nearby',
+    travelNeedLocation:
+      labels.travelNeedLocation ?? 'Allow location to see travel times.',
+    minutes: labels.minutes ?? ((n) => `${n} min`),
   };
   const destinations = (depot.destinations || []).map(escapeHtml).join(' · ');
   const distanceHtml =
     distanceMeters != null && labels.kmFromYou
-      ? `<p class="popup-meta">${escapeHtml(labels.kmFromYou((distanceMeters / 1000).toFixed(1)))}</p>`
+      ? `<p class="popup-meta"><bdi>${escapeHtml(labels.kmFromYou((distanceMeters / 1000).toFixed(1)))}</bdi></p>`
       : '';
   return `
     <h3 class="popup-title">${escapeHtml(depot.name)}</h3>
-    <p class="popup-meta">${escapeHtml(depot.district)} · ${escapeHtml(depot.taxiType)}</p>
+    <p class="popup-meta">${escapeHtml(depot.district)} · ${escapeHtml(localizeTaxiType(labels, depot.taxiType))}</p>
     ${distanceHtml}
-    <p class="popup-destinations"><b>${text.destinations}</b><br>${destinations}</p>
-    <button type="button" class="popup-dir" data-depot-id="${escapeHtml(depot.id)}">${escapeHtml(labels.directions ?? 'Directions')} →</button>
+    <p class="popup-destinations"><b>${escapeHtml(text.destinations)}</b><br>${destinations}</p>
+    <button type="button" class="popup-dir" data-depot-id="${escapeHtml(depot.id)}">${escapeHtml(labels.directions ?? 'Directions')} <span class="bidi-arrow" aria-hidden="true">→</span></button>
     ${travelHtml(text, distanceMeters)}
   `.trim();
 }
