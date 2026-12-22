@@ -8,6 +8,15 @@ import {
 } from '../../../js/fares.js';
 
 /**
+ * Format the estimated travel minutes without adding a second unit when
+ * the value is already a formatted string (for example "18 min").
+ */
+function formatMinutes(value) {
+  if (typeof value === 'string') return value;
+  return `${value} min`;
+}
+
+/**
  * Regulated Casablanca grand-taxi fare estimate.
  *
  * Restored from the removed `src/mobile/FareCalculator.jsx`: it keeps the
@@ -134,7 +143,7 @@ export default function EstimatedFare({
             <div className="fare-cell">
               <span className="fare-label">≈</span>
               <span className="fare-value">
-                {fare.estimatedDistanceKM} km · {fare.estimatedTimeMins} min
+                {fare.estimatedDistanceKM} km · {formatMinutes(fare.estimatedTimeMins)}
               </span>
             </div>
             <div className="fare-cell fare-total">

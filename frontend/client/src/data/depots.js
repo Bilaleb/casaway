@@ -154,8 +154,6 @@ export const STRINGS = {
     destinationsLabel: 'Destinations',
     showDestinations: 'Show destinations',
     hideDestinations: 'Hide destinations',
-    travelWalkingTime: '15–30 min',
-    travelDrivingTime: '5–15 min',
     travelTransitNote: 'available nearby',
     kmFromYou: (km) => `${km} km from you`,
     footer:
@@ -290,8 +288,6 @@ export const STRINGS = {
     destinationsLabel: 'Destinations',
     showDestinations: 'Afficher les destinations',
     hideDestinations: 'Masquer les destinations',
-    travelWalkingTime: '15–30 min',
-    travelDrivingTime: '5–15 min',
     travelTransitNote: 'à proximité',
     kmFromYou: (km) => `${km} km de vous`,
     footer:
@@ -427,8 +423,6 @@ export const STRINGS = {
     destinationsLabel: 'الوجهات',
     showDestinations: 'إظهار الوجهات',
     hideDestinations: 'إخفاء الوجهات',
-    travelWalkingTime: '15–30 دقيقة',
-    travelDrivingTime: '5–15 دقيقة',
     travelTransitNote: 'متوفرة بالقرب',
     kmFromYou: (km) => `${km} كم من موقعك`,
     footer:
