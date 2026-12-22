@@ -3,6 +3,40 @@
   "features": [
     {
       "type": "Feature",
+      "properties": { "line": "BW1", "type": "line", "name": "Busway BW1", "code": "BW1" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.6500, 33.5400],
+          [-7.6300, 33.5470],
+          [-7.6100, 33.5560],
+          [-7.5950, 33.5640],
+          [-7.5800, 33.5700],
+          [-7.5700, 33.5670],
+          [-7.5600, 33.5650]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "BW2", "type": "line", "name": "Busway BW2", "code": "BW2" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.6200, 33.5300],
+          [-7.6000, 33.5380],
+          [-7.5800, 33.5460],
+          [-7.5680, 33.5510],
+          [-7.5550, 33.5550],
+          [-7.5380, 33.5450],
+          [-7.5200, 33.5320],
+          [-7.5080, 33.5190],
+          [-7.5000, 33.5100]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "properties": { "line": "BW1", "name": "Salmia 2", "code": "BW1" },
       "geometry": {
         "type": "Point",

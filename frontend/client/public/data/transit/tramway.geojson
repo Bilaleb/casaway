@@ -3,6 +3,74 @@
   "features": [
     {
       "type": "Feature",
+      "properties": { "line": "T1", "type": "line", "name": "Tramway T1", "code": "T1" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.6781, 33.5341],
+          [-7.6550, 33.5355],
+          [-7.6350, 33.5390],
+          [-7.6150, 33.5445],
+          [-7.5980, 33.5520],
+          [-7.5800, 33.5600],
+          [-7.5600, 33.5660],
+          [-7.5400, 33.5730],
+          [-7.5200, 33.5800],
+          [-7.5023, 33.5871]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "type": "line", "name": "Tramway T2", "code": "T2" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.5900, 33.5600],
+          [-7.5770, 33.5632],
+          [-7.5650, 33.5680],
+          [-7.5500, 33.5750],
+          [-7.5410, 33.5840],
+          [-7.5330, 33.5930],
+          [-7.5260, 33.6010],
+          [-7.5200, 33.6085]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T3", "type": "line", "name": "Tramway T3", "code": "T3" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.6119, 33.6002],
+          [-7.6050, 33.5900],
+          [-7.5970, 33.5790],
+          [-7.5880, 33.5690],
+          [-7.5800, 33.5600],
+          [-7.5700, 33.5550],
+          [-7.5600, 33.5500]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T4", "type": "line", "name": "Tramway T4", "code": "T4" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-7.5500, 33.5700],
+          [-7.5500, 33.5750],
+          [-7.5420, 33.5670],
+          [-7.5320, 33.5570],
+          [-7.5200, 33.5480],
+          [-7.5100, 33.5390],
+          [-7.5000, 33.5300]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
       "properties": { "line": "T1", "name": "Lissasfa", "code": "T1" },
       "geometry": {
         "type": "Point",

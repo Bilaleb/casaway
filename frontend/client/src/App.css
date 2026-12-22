@@ -2119,7 +2119,7 @@ html[dir='rtl'] .modal-close {
 /* ---- In-app route card ---- */
 .route-card {
   position: absolute;
-  top: 12px;
+  top: 58px;
   left: 12px;
   z-index: 700;
   display: flex;

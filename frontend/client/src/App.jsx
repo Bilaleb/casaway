@@ -64,7 +64,6 @@ export default function App() {
   const [showDestinations, setShowDestinations] = useState(false);
   const [fareOpen, setFareOpen] = useState(false);
   const [routeTarget, setRouteTarget] = useState(null);
-  const [routeInfo, setRouteInfo] = useState(null);
   const [leg1, setLeg1] = useState(null);
   const [leg2, setLeg2] = useState(null);
   // The depot list starts hidden on phones: the map is the entry point and
@@ -183,72 +182,21 @@ export default function App() {
     [position, requestLocation],
   );
 
-  // Road geometry comes from OSRM when reachable; a direct line is drawn as a
-  // fallback so the route is always visible inside the app.
-  useEffect(() => {
-    if (!routeTarget || !position) {
-      setRouteInfo(null);
-      return undefined;
-    }
-    let cancelled = false;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
-    const [lat, lng] = position;
-    const [toLat, toLng] = routeTarget.coordinates;
-
-    const fallback = () => {
-      if (cancelled) return;
-      const meters = haversineMeters(position, routeTarget.coordinates);
-      setRouteInfo({
-        path: [position, routeTarget.coordinates],
-        meters,
-        minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-        direct: true,
-      });
-    };
-
-    fetch(
-      `https://router.project-osrm.org/route/v1/driving/${lng},${lat};${toLng},${toLat}?overview=full&geometries=geojson`,
-      { signal: controller.signal },
-    )
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('route unavailable'))))
-      .then((data) => {
-        const route = data?.routes?.[0];
-        if (!route?.geometry?.coordinates?.length) {
-          fallback();
-          return;
-        }
-        if (cancelled) return;
-        setRouteInfo({
-          path: route.geometry.coordinates.map(([lon, la]) => [la, lon]),
-          meters: route.distance,
-          minutes: Math.max(1, Math.round(route.duration / 60)),
-          direct: false,
-        });
-      })
-      .catch(fallback)
-      .finally(() => clearTimeout(timer));
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [routeTarget, position]);
-
-  // Compute the two‑leg journey: leg1 = user → nearest depot, leg2 = depot → destination.
+  // Two-leg journey: leg1 = user → nearest depot, leg2 = nearest depot → destination.
+  // Each leg is fetched from OSRM once; a straight-line estimate is the fallback.
   useEffect(() => {
     if (!routeTarget || !position) {
       setLeg1(null);
       setLeg2(null);
       return undefined;
     }
-    // Find the nearest depot to the user (from the full depot list)
-    const userPos = position;
+    let cancelled = false;
+
+    // Find the nearest depot to the user.
     let nearestDepot = null;
     let nearestDist = Infinity;
     depots.forEach((d) => {
-      const dist = haversineMeters(userPos, d.coordinates);
+      const dist = haversineMeters(position, d.coordinates);
       if (dist < nearestDist) {
         nearestDist = dist;
         nearestDepot = d;
@@ -259,61 +207,58 @@ export default function App() {
       setLeg2(null);
       return undefined;
     }
-    // Leg 1: user → nearest depot
-    fetchRoute(userPos, nearestDepot.coordinates)
-      .then((route) => {
-        if (route) {
-          setLeg1({
-            depotName: nearestDepot.name,
-            distanceMeters: route.distanceMeters,
-            minutes: route.minutes,
-          });
-        } else {
-          // Fallback: straight‑line estimate
-          const meters = haversineMeters(userPos, nearestDepot.coordinates);
-          setLeg1({
-            depotName: nearestDepot.name,
-            distanceMeters: meters,
-            minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-          });
-        }
-      })
-      .catch(() => {
-        // Fallback on error
-        const meters = haversineMeters(userPos, nearestDepot.coordinates);
-        setLeg1({
-          depotName: nearestDepot.name,
-          distanceMeters: meters,
-          minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-        });
+
+    const buildLeg = async (from, to) => {
+      const route = await fetchRoute(from, to);
+      if (route) return route;
+      const meters = haversineMeters(from, to);
+      return {
+        path: [from, to],
+        distanceMeters: meters,
+        minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+        direct: true,
+      };
+    };
+
+    const depotPos = nearestDepot.coordinates;
+    const destPos = routeTarget.coordinates;
+    const samePoint = haversineMeters(depotPos, destPos) < 1;
+
+    Promise.all([
+      buildLeg(position, depotPos),
+      samePoint
+        ? Promise.resolve({
+            path: [depotPos, destPos],
+            distanceMeters: 0,
+            minutes: 0,
+            direct: true,
+          })
+        : buildLeg(depotPos, destPos),
+    ]).then(([first, second]) => {
+      if (cancelled) return;
+      setLeg1({ depotName: nearestDepot.name, ...first });
+      setLeg2({
+        depotName: nearestDepot.name,
+        destinationName: routeTarget.name,
+        ...second,
       });
-    // Leg 2: nearest depot → destination (routeTarget)
-    fetchRoute(nearestDepot.coordinates, routeTarget.coordinates)
-      .then((route) => {
-        if (route) {
-          setLeg2({
-            depotName: nearestDepot.name,
-            distanceMeters: route.distanceMeters,
-            minutes: route.minutes,
-          });
-        } else {
-          const meters = haversineMeters(nearestDepot.coordinates, routeTarget.coordinates);
-          setLeg2({
-            depotName: nearestDepot.name,
-            distanceMeters: meters,
-            minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-          });
-        }
-      })
-      .catch(() => {
-        const meters = haversineMeters(nearestDepot.coordinates, routeTarget.coordinates);
-        setLeg2({
-          depotName: nearestDepot.name,
-          distanceMeters: meters,
-          minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-        });
-      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [routeTarget, position, depots]);
+
+  // The map draws both legs: dashed for leg 1, solid for leg 2.
+  const routeInfo = useMemo(() => {
+    if (!leg1 || !leg2) return null;
+    return {
+      path: [...leg1.path, ...leg2.path],
+      meters: leg1.distanceMeters + leg2.distanceMeters,
+      minutes: leg1.minutes + leg2.minutes,
+      direct: leg1.direct || leg2.direct,
+    };
+  }, [leg1, leg2]);
 
   const openSearch = useCallback(() => {
     setPanelOpen(true);
@@ -460,14 +405,6 @@ export default function App() {
           />
         </Sidebar>
 
-        <LayerSwitcher
-          mapRef={mapRef}
-          onLayerToggle={(action, key) => {
-            // Handle layer toggle actions if needed
-            console.log('Layer toggle:', action, key);
-          }}
-        />
-
         <section className="map-wrap" aria-label={tr.mapLabel}>
           <MapContainer
             center={CASA_CENTER}
@@ -490,6 +427,7 @@ export default function App() {
                 opacity={1}
               />
             )}
+            <LayerSwitcher />
             <FlyTo position={placeCenter ? [placeCenter.lat, placeCenter.lng] : position} />
             <UserMarker position={position} />
             <PlaceMarker position={placeCenter ? [placeCenter.lat, placeCenter.lng] : null} />
@@ -515,19 +453,31 @@ export default function App() {
               }}
             />
 
-            {routeInfo && (
+            {leg1?.path && (
               <>
                 <Polyline
-                  positions={routeInfo.path}
+                  positions={leg1.path}
                   pathOptions={{ color: '#ffffff', weight: 9, opacity: 0.9 }}
                 />
                 <Polyline
-                  positions={routeInfo.path}
-                  pathOptions={{ color: '#2f93c8', weight: 5 }}
+                  positions={leg1.path}
+                  pathOptions={{ color: '#2f93c8', weight: 5, dashArray: '10 10' }}
                 />
-                <FitBounds positions={routeInfo.path} />
               </>
             )}
+            {leg2?.path && leg2.distanceMeters > 0 && (
+              <>
+                <Polyline
+                  positions={leg2.path}
+                  pathOptions={{ color: '#ffffff', weight: 9, opacity: 0.9 }}
+                />
+                <Polyline
+                  positions={leg2.path}
+                  pathOptions={{ color: '#1c6ea4', weight: 5 }}
+                />
+              </>
+            )}
+            {routeInfo && <FitBounds positions={routeInfo.path} />}
           </MapContainer>
 
           {routeTarget && (
@@ -580,14 +530,7 @@ export default function App() {
             </svg>
           </button>
           {/* Floating Locate Me button – glassmorphic, one‑thumb accessible */}
-          <LocateButton mapRef={mapRef} onLocate={locateMe} />
-          <button type="button" onClick={locateMe} title={tr.mapLocate} aria-label={tr.mapLocate}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="2" />
-              <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-            </svg>
-          </button>
+          <LocateButton onLocate={locateMe} />
         </div>
       </div>
 
