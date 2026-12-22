@@ -153,7 +153,7 @@ function popupHtml(depot, distanceMeters, labels = {}) {
       labels.travelTransitNote ?? labels.transitNote ?? 'available nearby',
     travelNeedLocation:
       labels.travelNeedLocation ?? 'Allow location to see travel times.',
-    minutes: labels.minutes ?? ((n) => `${n} min`),
+    minutes: labels.minutes ?? ((n) => `${n} ${n === 1 ? 'min' : 'mins'}`),
   };
   const destinations = (depot.destinations || []).map(escapeHtml).join(' · ');
   const distanceHtml =
