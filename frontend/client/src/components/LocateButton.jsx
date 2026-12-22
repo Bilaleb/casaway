@@ -3,7 +3,9 @@
  * Calls the parent's onLocate handler, which requests the user position,
  * centres the map on it and lists the nearest depots.
  */
-export default function LocateButton({ onLocate, label = 'Locate me' }) {
+import { activeStrings } from '../data/depots.js';
+
+export default function LocateButton({ onLocate, label = activeStrings().locateAria }) {
   return (
     <button
       type="button"

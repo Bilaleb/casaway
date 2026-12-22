@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MapContainer as LeafletMap, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { CASA_CENTER } from '../../data/depots.js';
+import { CASA_CENTER, activeStrings } from '../../data/depots.js';
 import { useGeolocation } from '../../hooks/useGeolocation.js';
 
 /**
@@ -117,7 +117,7 @@ export function UserMarker({ position, className = '' }) {
 }
 
 /** Locator button wired to the same geolocation hook. */
-export function LocateButton({ onClick, label = 'Locate me' }) {
+export function LocateButton({ onClick, label = activeStrings().locateAria }) {
   const { requestLocation } = useGeolocation();
   return (
     <button

@@ -954,9 +954,9 @@ html[data-theme='dark'] .map-shell {
 }
 
 .map-chip {
-  left: 16px;
+  inset-inline-start: 16px;
   bottom: 16px;
-  right: auto;
+  inset-inline-end: auto;
   top: auto;
 }
 

@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import { STRINGS } from '../../data/depots.js';
+import { activeStrings } from '../../data/depots.js';
 
 /**
  * Horizontal filter bar for taxi type, district, and Near Me.
@@ -54,7 +54,7 @@ export default memo(function TaxiFilter({
   _nearLoading = false,
   labels = {},
 }) {
-  const t = { ...STRINGS.en, ...labels };
+  const t = { ...activeStrings(), ...labels };
   const handleFilter = useCallback(
     (id) => {
       if (id === 'near' && !nearAvailable) {

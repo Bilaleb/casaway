@@ -31,6 +31,21 @@
         if (meta) meta.setAttribute('content', '#f2f9fd');
       })();
     </script>
+    <script>
+      // Match the persisted locale before first paint so Arabic never
+      // flashes in LTR. Same rules as readStoredLocale().
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('casaway-locale');
+        } catch (error) {
+          /* private mode */
+        }
+        var locale = saved === 'fr' || saved === 'ar' ? saved : 'en';
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Casaway" />

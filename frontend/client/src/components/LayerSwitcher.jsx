@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { STRINGS } from '../data/depots.js';
+import { activeStrings } from '../data/depots.js';
 
 /**
  * LayerSwitcher – a horizontal pill bar over the map.
@@ -58,7 +58,7 @@ function bindStationPopup(t) {
 
 export default function LayerSwitcher({ onLayerToggle, labels = {} }) {
   const map = useMap();
-  const t = { ...STRINGS.en, ...labels };
+  const t = { ...activeStrings(), ...labels };
   const [active, setActive] = useState({
     tramway: false,
     busway: false,

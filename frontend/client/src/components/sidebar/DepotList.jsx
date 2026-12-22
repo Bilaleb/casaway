@@ -1,5 +1,5 @@
-import { formatDistance, haversineMeters } from '../../utils/geo.js';
-import { STRINGS } from '../../data/depots.js';
+import { haversineMeters } from '../../utils/geo.js';
+import { activeStrings } from '../../data/depots.js';
 import DepotCard from './DepotCard.jsx';
 
 /**
@@ -34,7 +34,7 @@ export default function DepotList({
   if (list.length === 0) {
     return (
       <div className="no-results">
-        {noResultsMessage ?? STRINGS.en.noResults}
+        {noResultsMessage ?? activeStrings().noResults}
       </div>
     );
   }
@@ -55,26 +55,6 @@ export default function DepotList({
           taxiTypes={taxiTypes}
         />
       ))}
-    </div>
-  );
-}
-
-/** Nearest-station chip used in the geosearch banner. */
-export function NearestChip({ station, userPosition }) {
-  const distanceMeters =
-    userPosition != null
-      ? haversineMeters(userPosition, station.coordinates)
-      : station.distanceMeters;
-
-  if (distanceMeters == null) return null;
-
-  return (
-    <div className="geosearch-nearest">
-      <span>Nearest station:</span>
-      <b>{station.name}</b>
-      <span className="distance-badge">
-        {formatDistance(distanceMeters)} away
-      </span>
     </div>
   );
 }

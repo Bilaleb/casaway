@@ -1,5 +1,5 @@
 import { formatDistance } from '../utils/geo';
-import { STRINGS } from '../data/depots.js';
+import { activeStrings } from '../data/depots.js';
 
 /**
  * RouteSummaryCard – compact bottom sheet that appears when a two-leg taxi
@@ -14,7 +14,7 @@ export default function RouteSummaryCard({
   onClearRoute,
   labels = {},
 }) {
-  const t = { ...STRINGS.en, ...labels };
+  const t = { ...activeStrings(), ...labels };
   const totalMeters = (leg1?.distanceMeters ?? 0) + (leg2?.distanceMeters ?? 0);
   const totalMinutes = (leg1?.minutes ?? 0) + (leg2?.minutes ?? 0);
   const totalKm = (totalMeters / 1000).toFixed(1);

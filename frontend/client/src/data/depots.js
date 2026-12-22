@@ -509,3 +509,19 @@ export const STRINGS = {
     travelNote: 'كيف تصل إلى المحطة',
   },
 };
+
+/**
+ * Strings for the locale persisted in localStorage (same rules as
+ * readStoredLocale). Used as a fallback when a caller does not pass
+ * locale-specific labels.
+ */
+export function activeStrings() {
+  let locale;
+  try {
+    const saved = localStorage.getItem('casaway-locale');
+    if (saved === 'en' || saved === 'fr' || saved === 'ar') locale = saved;
+  } catch {
+    /* private mode */
+  }
+  return STRINGS[locale] ?? STRINGS.en;
+}

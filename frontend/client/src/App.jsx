@@ -86,10 +86,11 @@ export default function App() {
       /* private mode */
     }
     return () => {
-      root.lang = '';
-      root.dir = '';
+      // Restore the static defaults from index.html.
+      root.lang = 'en';
+      root.dir = 'ltr';
     };
-  }, [locale]);
+  }, [locale, tr.docTitle]);
 
   useEffect(() => {
     fetch('/api/stations')

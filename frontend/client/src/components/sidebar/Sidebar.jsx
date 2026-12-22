@@ -1,4 +1,4 @@
-import { STRINGS } from '../../data/depots.js';
+import { activeStrings } from '../../data/depots.js';
 
 /**
  * Sidebar chrome for the Casaway depot explorer.
@@ -8,15 +8,15 @@ import { STRINGS } from '../../data/depots.js';
  * responsive panel.
  */
 export function Sidebar({
-  eyebrow = STRINGS.en.atlasLabel,
-  heading = STRINGS.en.heroTitle,
+  eyebrow = activeStrings().atlasLabel,
+  heading = activeStrings().heroTitle,
   subheading,
   description,
   children,
   className,
   onClose,
-  closeLabel = STRINGS.en.closePanel,
-  ariaLabel = STRINGS.en.sidebarAria,
+  closeLabel = activeStrings().closePanel,
+  ariaLabel = activeStrings().sidebarAria,
 }) {
   return (
     <aside
@@ -57,7 +57,7 @@ export function SidebarSearch({
   label,
   showClear = false,
   onClear,
-  clearLabel = STRINGS.en.searchClear,
+  clearLabel = activeStrings().searchClear,
 }) {
   return (
     <div className="search-wrap">
@@ -68,11 +68,11 @@ export function SidebarSearch({
         </svg>
         <input
           type="search"
-          placeholder={placeholder ?? STRINGS.en.searchPlaceholder}
+          placeholder={placeholder ?? activeStrings().searchPlaceholder}
           autoComplete="off"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          aria-label={label ?? STRINGS.en.searchLabel}
+          aria-label={label ?? activeStrings().searchLabel}
         />
         {showClear && query && (
           <button
