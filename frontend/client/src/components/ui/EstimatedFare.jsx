@@ -12,6 +12,7 @@ import {
  * the value is already a formatted string (for example "18 min").
  */
 function formatMinutes(value) {
+  if (value == null || value === '') return '—';
   if (typeof value === 'string') return value;
   return `${value} min`;
 }
