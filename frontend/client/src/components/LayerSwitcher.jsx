@@ -1,62 +1,70 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { activeStrings } from '../data/depots.js';
+import { escapeHtml } from '../utils/geo.js';
+import {
+  LEGEND_CODES,
+  TRANSIT_COLORS,
+  relevantLinesForDepot,
+  stationDisplayName,
+  stationLineCodes,
+  stationLineName,
+  transitColor,
+} from '../data/transit.js';
+import { loadTransitData } from '../services/transitData.js';
 
 /**
- * LayerSwitcher – a horizontal pill bar over the map.
- * Toggles the multimodal transit layers (Tramway, Busway, Casabus).
- * Each layer is a Leaflet GeoJSON layer that is fetched once and
- * added to or removed from the map on toggle. Labels come from the
- * active locale dictionary.
+ * LayerSwitcher – transit pill bar, line legend and focus controller.
+ *
+ * Owns the Tramway, Busway and Casabus map layers:
+ * - every line has a white casing under the colored stroke,
+ * - stations are uniform hollow circles in the parent line color,
+ * - selecting a depot dims unrelated lines and draws a dotted connector
+ *   from the nearest station to the depot,
+ * - station popups offer "Go to Nearest Depot".
  */
-const LAYER_URLS = {
-  tramway: '/data/transit/tramway.geojson',
-  busway: '/data/transit/busway.geojson',
-  casabus: '/data/transit/casabus.geojson',
-};
+const MODES = ['tramway', 'busway', 'casabus'];
 
-const TRAM_COLORS = { T1: '#e53e3e', T2: '#a22ab2', T3: '#3b99fc', T4: '#14b8a6' };
-const BUS_COLORS = { BW1: '#f97316', BW2: '#fbbf24' };
+const STATION_RADIUS = 4;
+const STATION_HOVER_RADIUS = 6;
+const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
+const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
+const DIM_LINE_OPACITY = 0.15;
 
-function lineStyle(feature, palette, fallback) {
-  return {
-    color: palette[feature.properties?.line] || fallback,
-    weight: 4,
-    opacity: 0.85,
-    lineCap: 'round',
-    lineJoin: 'round',
-  };
+function stationPopupHtml(station, t) {
+  const color = transitColor(station.line, station.mode);
+  const name = stationDisplayName(station, t);
+  const lineName = stationLineName(station, t);
+  const code = station.code || station.line || '';
+  return `
+    <div class="station-popup">
+      <div class="station-popup-head">
+        <span class="transit-code-badge" style="--line-color:${color}"><bdi dir="ltr">${escapeHtml(code)}</bdi></span>
+        <strong class="station-popup-name">${escapeHtml(name)}</strong>
+      </div>
+      <p class="station-popup-line"><span class="transit-pill-dot" style="--line-color:${color}" aria-hidden="true"></span>${escapeHtml(lineName)}</p>
+      <button type="button" class="popup-dir popup-station-depot"
+        data-lat="${station.coordinates[0]}"
+        data-lng="${station.coordinates[1]}"
+        data-line="${escapeHtml(station.line)}"
+        data-code="${escapeHtml(code)}"
+        data-mode="${escapeHtml(station.mode)}"
+        data-name="${escapeHtml(station.name)}"
+        data-transfer="${station.transfer ? '1' : ''}">
+        ${escapeHtml(t.goToNearestDepot)} <span class="bidi-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  `.trim();
 }
 
-function pointToLayer(feature, latlng, palette) {
-  const color = palette[feature.properties?.line] || '#64748b';
-  return L.circleMarker(latlng, {
-    radius: 5,
-    color: '#ffffff',
-    weight: 1.5,
-    fillColor: color,
-    fillOpacity: 1,
-  });
-}
-
-function bindStationPopup(t) {
-  return (feature, layer) => {
-    const props = feature.properties || {};
-    const code = props.code || '';
-    let title;
-    if (props.type === 'line') {
-      title = props.line?.startsWith('BW') ? t.lineBus(code) : t.lineTram(code);
-    } else if (props.transfer) {
-      title = `${t.transferPoint} ${code}`;
-    } else {
-      title = `${props.name || t.stationDefault} ${code}`;
-    }
-    layer.bindPopup(`<b>${title}</b>`);
-  };
-}
-
-export default function LayerSwitcher({ onLayerToggle, labels = {} }) {
+export default function LayerSwitcher({
+  onLayerToggle,
+  labels = {},
+  focusDepot = null,
+  focusNearest = null,
+  onGoToNearestDepot,
+}) {
   const map = useMap();
   const t = { ...activeStrings(), ...labels };
   const [active, setActive] = useState({
@@ -65,13 +73,22 @@ export default function LayerSwitcher({ onLayerToggle, labels = {} }) {
     casabus: false,
   });
 
-  // Loaded Leaflet layers per key, plus a ref so toggles can add/remove them.
-  const layersRef = useRef({});
   const containerRef = useRef(null);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const labelsRef = useRef(labels);
+  labelsRef.current = labels;
+  const goRef = useRef(onGoToNearestDepot);
+  goRef.current = onGoToNearestDepot;
+  const focusRef = useRef({ focusDepot, focusNearest });
+  focusRef.current = { focusDepot, focusNearest };
 
-  // Stop map drag/click handlers from firing when a pill is touched.
+  // All built Leaflet layers, keyed by mode.
+  const layersRef = useRef({});
+  // Normalized GeoJSON data shared with the sidebar.
+  const dataRef = useRef(null);
+
+  // Stop map drag/click handlers from firing when the switcher is touched.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return undefined;
@@ -80,153 +97,295 @@ export default function LayerSwitcher({ onLayerToggle, labels = {} }) {
     return undefined;
   }, []);
 
-  // Create one GeoJSON layer per transit mode. Data is fetched once per locale.
+  /**
+   * Apply active visibility, focus dimming and the feeder connector in one
+   * pass. Called after build, on toggle, and when the focused depot changes.
+   */
+  const applyStyles = useCallback(() => {
+    const built = layersRef.current.modes;
+    const data = dataRef.current;
+    if (!map || !built || !data) return;
+
+    const { focusDepot: depot, focusNearest: nearest } = focusRef.current;
+    const focusing = !!depot;
+    const relevant = focusing
+      ? relevantLinesForDepot(depot.coordinates, data.lines, nearest, 800)
+      : null;
+
+    MODES.forEach((mode) => {
+      const modeBuilt = built[mode];
+      if (!modeBuilt) return;
+      const isActive = !!activeRef.current[mode];
+
+      modeBuilt.lineLayers.forEach(({ colored, casings }, line) => {
+        const related = !focusing || relevant.has(line);
+        const coloredOpacity = !isActive
+          ? 0
+          : focusing
+            ? related
+              ? 1
+              : DIM_LINE_OPACITY
+            : LINE_STYLE.opacity;
+        colored.forEach((layer) => layer.setStyle({ opacity: coloredOpacity, weight: LINE_STYLE.weight }));
+        // Hide casings while focusing unrelated lines, and when the mode is off.
+        const casingOpacity = !isActive
+          ? 0
+          : focusing
+            ? related
+              ? CASING_STYLE.opacity
+              : 0
+            : CASING_STYLE.opacity;
+        casings.forEach((casing) => casing.setStyle({ opacity: casingOpacity, weight: CASING_STYLE.weight }));
+      });
+
+      modeBuilt.stationLayers.forEach(({ layer, line, codes }) => {
+        if (!isActive) {
+          if (modeBuilt.group.hasLayer(layer)) modeBuilt.group.removeLayer(layer);
+          return;
+        }
+        if (!modeBuilt.group.hasLayer(layer)) modeBuilt.group.addLayer(layer);
+        const related =
+          !focusing || relevant.has(line) || codes.some((code) => relevant.has(code));
+        const opacity = related ? 1 : 0.25;
+        layer.setStyle({
+          radius: STATION_RADIUS,
+          weight: 2.5,
+          color: transitColor(line, mode),
+          fillColor: '#ffffff',
+          fillOpacity: opacity,
+          opacity,
+        });
+      });
+    });
+
+    const connector = layersRef.current.connector;
+    if (!connector) return;
+    if (focusing && nearest?.station) {
+      const station = nearest.station;
+      connector.setLatLngs([station.coordinates, depot.coordinates]);
+      connector.setStyle({
+        color: transitColor(station.line, station.mode),
+        dashArray: '4, 6',
+        weight: 2.5,
+        opacity: 0.95,
+      });
+      if (!map.hasLayer(connector)) connector.addTo(map);
+    } else if (map.hasLayer(connector)) {
+      map.removeLayer(connector);
+    }
+  }, [map]);
+
+  // Build every transit layer once. Casings render first, then colored
+  // lines, then station circles, then the feeder connector.
   useEffect(() => {
     if (!map) return undefined;
     let cancelled = false;
-    const popupBinder = bindStationPopup(t);
 
-    async function loadLayer(key, palette, fallback) {
-      try {
-        const resp = await fetch(LAYER_URLS[key]);
-        if (!resp.ok) return;
-        const data = await resp.json();
-        if (cancelled) return;
-        const layer = L.geoJSON(data, {
-          style: (feature) => lineStyle(feature, palette, fallback),
-          pointToLayer: (feature, latlng) => pointToLayer(feature, latlng, palette),
-          onEachFeature: popupBinder,
+    const casingsGroup = L.layerGroup().addTo(map);
+    const linesGroup = L.layerGroup().addTo(map);
+    const stationsGroup = L.layerGroup().addTo(map);
+    const connector = L.polyline([], {
+      color: TRANSIT_COLORS.CASABUS,
+      weight: 2.5,
+      dashArray: '4, 6',
+      opacity: 0.95,
+      interactive: false,
+      lineCap: 'round',
+    });
+
+    loadTransitData().then((data) => {
+      if (cancelled || !data) return;
+      dataRef.current = data;
+      const modes = {};
+      const pendingCasings = [];
+      const pendingLines = [];
+
+      Object.entries(data.modes).forEach(([mode, modeData]) => {
+        const lineLayers = new Map();
+        modeData.lines.forEach(({ line, coordinates }) => {
+          const color = transitColor(line, mode);
+          let entry = lineLayers.get(line);
+          if (!entry) {
+            entry = { color, casings: [], colored: [] };
+            lineLayers.set(line, entry);
+          }
+          const casing = L.polyline(coordinates, { ...CASING_STYLE, opacity: 0 });
+          const colored = L.polyline(coordinates, {
+            ...LINE_STYLE,
+            color: entry.color,
+            opacity: 0,
+            interactive: false,
+          });
+          entry.casings.push(casing);
+          entry.colored.push(colored);
+          pendingCasings.push(casing);
+          pendingLines.push(colored);
         });
-        layersRef.current[key] = layer;
-        if (activeRef.current[key]) layer.addTo(map);
-      } catch (error) {
-        console.warn(`Could not load ${key} layer:`, error.message);
-      }
-    }
 
-    loadLayer('tramway', TRAM_COLORS, '#64748b');
-    loadLayer('busway', BUS_COLORS, '#64748b');
-    // Casabus is lazy-loaded: only fetched when the user turns it on.
-    if (activeRef.current.casabus) loadLayer('casabus', {}, '#64748b');
+        const stationLayers = modeData.stations.map((station) => {
+          const color = transitColor(station.line, mode);
+          const layer = L.circleMarker(station.coordinates, {
+            radius: STATION_RADIUS,
+            color,
+            weight: 2.5,
+            fillColor: '#ffffff',
+            fillOpacity: 1,
+            opacity: 1,
+          });
+          layer.on('mouseover', () => layer.setRadius(STATION_HOVER_RADIUS));
+          layer.on('mouseout', () => layer.setRadius(STATION_RADIUS));
+          layer.bindPopup(() => {
+            const text = { ...activeStrings(), ...labelsRef.current };
+            return stationPopupHtml(station, text);
+          });
+          return { layer, line: station.line, codes: stationLineCodes(station), station };
+        });
+
+        modes[mode] = {
+          lineLayers,
+          stationLayers,
+          group: stationsGroup,
+        };
+      });
+
+      // Order matters for the canvas renderer: casings, colored lines, then
+      // stations (added on activation, so they stay on top).
+      pendingCasings.forEach((casing) => casingsGroup.addLayer(casing));
+      pendingLines.forEach((colored) => linesGroup.addLayer(colored));
+      layersRef.current = {
+        modes,
+        casingsGroup,
+        linesGroup,
+        stationsGroup,
+        connector,
+      };
+      applyStyles();
+    });
 
     return () => {
       cancelled = true;
-      Object.values(layersRef.current).forEach((layer) => {
-        if (map.hasLayer(layer)) map.removeLayer(layer);
+      if (connector && map.hasLayer(connector)) map.removeLayer(connector);
+      [casingsGroup, linesGroup, stationsGroup].forEach((group) => {
+        if (map.hasLayer(group)) map.removeLayer(group);
       });
       layersRef.current = {};
+      dataRef.current = null;
     };
-    // Reload when the locale changes so popups use the new language.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, labels]);
+  }, [map, applyStyles]);
 
-  // Add or remove layers when the active set changes.
+  // Re-apply visibility, focus dimming and connector on every state change.
   useEffect(() => {
-    if (!map) return;
+    applyStyles();
+  }, [active, focusDepot, focusNearest, applyStyles]);
 
-    Object.entries(active).forEach(([key, on]) => {
-      if (on && !layersRef.current[key]) {
-        // Casabus was not loaded yet: fetch it now.
-        fetch(LAYER_URLS[key])
-          .then((resp) => (resp.ok ? resp.json() : null))
-          .then((data) => {
-            if (!data) return;
-            const layer = L.geoJSON(data, {
-              style: () => ({ color: '#64748b', weight: 2, opacity: 0.7 }),
-              pointToLayer: (feature, latlng) => pointToLayer(feature, latlng, {}),
-              onEachFeature: bindStationPopup(t),
-            });
-            layersRef.current[key] = layer;
-            if (activeRef.current[key]) layer.addTo(map);
-          })
-          .catch((error) => console.warn(`Could not load ${key} layer:`, error.message));
-        return;
-      }
-      const layer = layersRef.current[key];
-      if (!layer) return;
-      if (on) {
-        if (!map.hasLayer(layer)) layer.addTo(map);
-      } else if (map.hasLayer(layer)) {
-        map.removeLayer(layer);
-      }
+  // Rebuild station popups when the locale changes.
+  useEffect(() => {
+    const modes = layersRef.current.modes;
+    if (!modes) return;
+    MODES.forEach((mode) => {
+      modes[mode]?.stationLayers.forEach(({ layer, station }) => {
+        layer.setPopupContent(stationPopupHtml(station, t));
+      });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, map]);
+  }, [labels]);
+
+  // Feeder transit is the way to reach a depot: switch both layers on when
+  // a depot is selected so focus mode has lines to highlight.
+  useEffect(() => {
+    if (!focusDepot) return;
+    setActive((prev) =>
+      prev.tramway && prev.busway ? prev : { ...prev, tramway: true, busway: true },
+    );
+  }, [focusDepot]);
+
+  // Station popup action: "Go to Nearest Depot".
+  useEffect(() => {
+    if (!map) return undefined;
+    const container = map.getContainer();
+    const handleClick = (event) => {
+      const button = event.target.closest?.('.popup-station-depot');
+      if (!button) return;
+      const station = {
+        mode: button.dataset.mode,
+        line: button.dataset.line,
+        code: button.dataset.code,
+        name: button.dataset.name,
+        transfer: button.dataset.transfer === '1',
+        coordinates: [Number(button.dataset.lat), Number(button.dataset.lng)],
+      };
+      map.closePopup();
+      goRef.current?.(station);
+    };
+    container.addEventListener('click', handleClick);
+    return () => container.removeEventListener('click', handleClick);
+  }, [map]);
 
   const handleToggle = (key) => {
     setActive((prev) => ({ ...prev, [key]: !prev[key] }));
     onLayerToggle?.('toggle', key);
   };
 
+  const activeModes = MODES.filter((mode) => active[mode]);
+
   return (
-    <div
-      ref={containerRef}
-      className="layer-switcher flex gap-1 overflow-x-auto md:gap-2 md:overflow-visible"
-      role="group"
-      aria-label={t.transitLayers}
-    >
-      <button
-        type="button"
-        className={`pill ${active.tramway ? 'pill-active' : ''}`}
-        onClick={() => handleToggle('tramway')}
-        aria-pressed={active.tramway}
-        title={t.layerTramway}
+    <div ref={containerRef} className="transit-bar">
+      <div
+        className="layer-switcher flex gap-1 overflow-x-auto md:gap-2 md:overflow-visible"
+        role="group"
+        aria-label={t.transitLayers}
       >
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'inline-block',
-            width: 10,
-            height: 10,
-            borderRadius: '50%',
-            background: '#a22ab2',
-            marginInlineEnd: 6,
-          }}
-        />
-        <span>{t.layerTramway}</span>
-      </button>
+        {MODES.map((mode) => {
+          const label =
+            mode === 'tramway'
+              ? t.layerTramway
+              : mode === 'busway'
+                ? t.layerBusway
+                : t.layerCasabus;
+          const codes = LEGEND_CODES[mode].filter((code) => code !== 'CASABUS');
+          return (
+            <button
+              key={mode}
+              type="button"
+              className={`pill ${active[mode] ? 'pill-active' : ''}`}
+              onClick={() => handleToggle(mode)}
+              aria-pressed={active[mode]}
+              title={label}
+            >
+              <span className="pill-dots" aria-hidden="true">
+                {(codes.length ? codes : ['CASABUS']).map((code) => (
+                  <i
+                    key={code}
+                    style={{ background: TRANSIT_COLORS[code] || TRANSIT_COLORS.CASABUS }}
+                  />
+                ))}
+              </span>
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      <button
-        type="button"
-        className={`pill ${active.busway ? 'pill-active' : ''}`}
-        onClick={() => handleToggle('busway')}
-        aria-pressed={active.busway}
-        title={t.layerBusway}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'inline-block',
-            width: 10,
-            height: 10,
-            borderRadius: '50%',
-            background: '#f97316',
-            marginInlineEnd: 6,
-          }}
-        />
-        <span>{t.layerBusway}</span>
-      </button>
-
-      <button
-        type="button"
-        className={`pill ${active.casabus ? 'pill-active' : ''}`}
-        onClick={() => handleToggle('casabus')}
-        aria-pressed={active.casabus}
-        title={t.layerCasabus}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'inline-block',
-            width: 10,
-            height: 10,
-            borderRadius: '50%',
-            background: '#64748b',
-            marginInlineEnd: 6,
-          }}
-        />
-        <span>{t.layerCasabus}</span>
-      </button>
+      {activeModes.length > 0 && (
+        <div className="transit-legend" aria-label={t.legendTitle}>
+          {activeModes.flatMap((mode) =>
+            LEGEND_CODES[mode].map((code) => {
+              const isCasabus = code === 'CASABUS';
+              const label = isCasabus
+                ? t.layerCasabus
+                : mode === 'busway'
+                  ? t.lineBus(code)
+                  : t.lineTram(code);
+              return (
+                <span key={`${mode}-${code}`} className="transit-legend-chip" title={label}>
+                  <i aria-hidden="true" style={{ background: TRANSIT_COLORS[code] }} />
+                  {isCasabus ? <span>{label}</span> : <bdi dir="ltr">{code}</bdi>}
+                </span>
+              );
+            }),
+          )}
+        </div>
+      )}
     </div>
   );
 }

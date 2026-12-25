@@ -12,7 +12,6 @@ import {
 import PlaceSearch from './components/sidebar/PlaceSearch.jsx';
 import TaxiFilter from './components/sidebar/TaxiFilter.jsx';
 import DepotList from './components/sidebar/DepotList.jsx';
-import EstimatedFare from './components/ui/EstimatedFare.jsx';
 import InstallGuide from './components/ui/InstallGuide.jsx';
 import LayerSwitcher from './components/LayerSwitcher';
 import RouteSummaryCard from './components/RouteSummaryCard';
@@ -27,6 +26,8 @@ import {
   CASA_CENTER,
   basemapFor,
 } from './data/depots.js';
+import { findNearestStation } from './data/transit.js';
+import { useTransitData } from './hooks/useTransitData.js';
 import { Polyline, TileLayer } from 'react-leaflet';
 import { formatDistance, haversineMeters } from './utils/geo.js';
 import { useTheme } from './hooks/useTheme.js';
@@ -51,7 +52,7 @@ function detectPlatform() {
 
 export default function App() {
   const { theme } = useTheme();
-  const { position, notice, requestLocation } = useGeolocation();
+  const { position, requestLocation } = useGeolocation();
   const [depots, setDepots] = useState(DEFAULT_DEPOTS);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -60,8 +61,9 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const platform = useMemo(() => detectPlatform(), []);
   const [showDestinations, setShowDestinations] = useState(false);
-  const [fareOpen, setFareOpen] = useState(false);
   const [routeTarget, setRouteTarget] = useState(null);
+  const [popupRequest, setPopupRequest] = useState(null);
+  const transitData = useTransitData();
   const [leg1, setLeg1] = useState(null);
   const [leg2, setLeg2] = useState(null);
   // The depot list starts hidden on phones: the map is the entry point and
@@ -74,6 +76,25 @@ export default function App() {
   const mapRef = useRef(null);
 
   const tr = STRINGS[locale] ?? STRINGS.en;
+
+  // Closest Tramway/Busway station for each depot (feeder badge + focus).
+  const nearestByDepot = useMemo(() => {
+    const result = new Map();
+    const stations = (transitData?.stations ?? []).filter(
+      (station) => station.mode === 'tramway' || station.mode === 'busway',
+    );
+    if (!stations.length) return result;
+    depots.forEach((depot) => {
+      const nearest = findNearestStation(depot.coordinates, stations);
+      if (nearest) result.set(depot.id, nearest);
+    });
+    return result;
+  }, [depots, transitData]);
+
+  const selectedDepot = useMemo(
+    () => depots.find((depot) => depot.id === selectedId) ?? null,
+    [depots, selectedId],
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -168,7 +189,8 @@ export default function App() {
   );
 
   const handleSelected = useCallback((id) => {
-    setSelectedId(id);
+    setRouteTarget((current) => (current && current.id === id ? null : current));
+    setSelectedId((current) => (current === id ? null : id));
   }, []);
 
   /** Draw the route to a depot inside the app map — no external redirect. */
@@ -182,15 +204,85 @@ export default function App() {
     [position, requestLocation],
   );
 
-  // Two-leg journey: leg1 = user → nearest depot, leg2 = nearest depot → destination.
+  /** Feeder action: from a transit station to its nearest Grand Taxi depot. */
+  const handleGoToNearestDepot = useCallback(
+    (station) => {
+      if (!station || !depots.length) return;
+      let nearest = null;
+      let nearestMeters = Infinity;
+      depots.forEach((depot) => {
+        const meters = haversineMeters(station.coordinates, depot.coordinates);
+        if (meters < nearestMeters) {
+          nearestMeters = meters;
+          nearest = depot;
+        }
+      });
+      if (!nearest) return;
+      setSelectedId(nearest.id);
+      setRouteTarget({ ...nearest, station });
+      setPopupRequest({ id: nearest.id, nonce: Date.now() });
+      if (window.matchMedia?.('(max-width: 900px)').matches) setPanelOpen(false);
+    },
+    [depots],
+  );
+
+  const clearRoute = useCallback(() => {
+    setRouteTarget(null);
+    setSelectedId(null);
+  }, []);
+
+  // Journey legs: leg1 = user → nearest depot, leg2 = nearest depot → destination.
+  // Feeder route (from a transit station): leg1 = station → nearest depot.
   // Each leg is fetched from OSRM once; a straight-line estimate is the fallback.
   useEffect(() => {
-    if (!routeTarget || !position) {
+    if (!routeTarget) {
+      setLeg1(null);
+      setLeg2(null);
+      return undefined;
+    }
+    const feederStation = routeTarget.station;
+    if (!feederStation && !position) {
       setLeg1(null);
       setLeg2(null);
       return undefined;
     }
     let cancelled = false;
+
+    const buildLeg = async (from, to) => {
+      const route = await fetchRoute(from, to);
+      if (route) return route;
+      const meters = haversineMeters(from, to);
+      return {
+        path: [from, to],
+        distanceMeters: meters,
+        minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
+        direct: true,
+      };
+    };
+
+    if (feederStation) {
+      const from = feederStation.coordinates;
+      const to = routeTarget.coordinates;
+      const samePoint = haversineMeters(from, to) < 1;
+      const legPromise = samePoint
+        ? Promise.resolve({ path: [from, to], distanceMeters: 0, minutes: 0, direct: true })
+        : buildLeg(from, to);
+      legPromise.then((route) => {
+        if (cancelled) return;
+        setLeg1({ depotName: routeTarget.name, station: feederStation, ...route });
+        setLeg2({
+          depotName: routeTarget.name,
+          destinationName: routeTarget.name,
+          path: [to, to],
+          distanceMeters: 0,
+          minutes: 0,
+          direct: true,
+        });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     // Find the nearest depot to the user.
     let nearestDepot = null;
@@ -207,18 +299,6 @@ export default function App() {
       setLeg2(null);
       return undefined;
     }
-
-    const buildLeg = async (from, to) => {
-      const route = await fetchRoute(from, to);
-      if (route) return route;
-      const meters = haversineMeters(from, to);
-      return {
-        path: [from, to],
-        distanceMeters: meters,
-        minutes: Math.max(1, Math.round((meters / 1000 / 24) * 60)),
-        direct: true,
-      };
-    };
 
     const depotPos = nearestDepot.coordinates;
     const destPos = routeTarget.coordinates;
@@ -380,18 +460,6 @@ export default function App() {
               {showDestinations ? tr.hideDestinations : tr.showDestinations}
             </button>
 
-            <button
-              type="button"
-              className={`dest-toggle ${fareOpen ? 'is-on' : ''}`}
-              onClick={() => setFareOpen((open) => !open)}
-              aria-expanded={fareOpen}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <rect x="3" y="6" width="18" height="12" rx="3" />
-                <circle cx="12" cy="12" r="2.5" />
-              </svg>
-              {tr.fareTitle}
-            </button>
           </div>
 
           <DepotList
@@ -404,6 +472,11 @@ export default function App() {
             showDestinations={showDestinations}
             destinationsLabel={tr.destinationsLabel}
             directionsLabel={tr.directions}
+            nearestTransitLabel={tr.nearestTransit}
+            tramShort={tr.tramShort}
+            buswayShort={tr.buswayShort}
+            transferPoint={tr.transferPoint}
+            nearestByDepot={nearestByDepot}
             taxiTypes={tr.taxiTypes}
             onDirections={handleDirections}
           />
@@ -431,13 +504,20 @@ export default function App() {
                 opacity={1}
               />
             )}
-            <LayerSwitcher labels={tr} />
+            <LayerSwitcher
+              labels={tr}
+              focusDepot={selectedDepot}
+              focusNearest={selectedDepot ? nearestByDepot.get(selectedDepot.id) ?? null : null}
+              onGoToNearestDepot={handleGoToNearestDepot}
+            />
             <FlyTo position={placeCenter ? [placeCenter.lat, placeCenter.lng] : position} />
             <UserMarker position={position} />
             <PlaceMarker position={placeCenter ? [placeCenter.lat, placeCenter.lng] : null} />
             <DepotMarkers
               depots={depots}
-              _selectedId={selectedId}
+              selectedId={selectedId}
+              popupRequest={popupRequest}
+              nearestByDepot={nearestByDepot}
               onSelect={handleSelected}
               onDirections={handleDirections}
               userPosition={placeCenter ? [placeCenter.lat, placeCenter.lng] : position}
@@ -453,6 +533,10 @@ export default function App() {
                 minutes: tr.minutes,
                 kmFromYou: tr.kmFromYou,
                 taxiTypes: tr.taxiTypes,
+                nearestTransit: tr.nearestTransit,
+                tramShort: tr.tramShort,
+                buswayShort: tr.buswayShort,
+                transferPoint: tr.transferPoint,
               }}
             />
 
@@ -480,7 +564,7 @@ export default function App() {
                 />
               </>
             )}
-            {routeInfo && <FitBounds positions={routeInfo.path} />}
+            {routeInfo && !routeTarget?.station && <FitBounds positions={routeInfo.path} />}
           </MapContainer>
 
           {routeTarget && (
@@ -505,15 +589,15 @@ export default function App() {
                   )}
                 </span>
               </div>
-              {!position && (
+              {!position && !routeTarget?.station && (
                 <button type="button" className="route-locate" onClick={requestLocation}>
-                  {tr.fareLocate}
+                  {tr.findNearMe}
                 </button>
               )}
               <button
                 type="button"
                 className="route-close"
-                onClick={() => setRouteTarget(null)}
+                onClick={clearRoute}
                 aria-label={tr.routeClear}
               >
                 ×
@@ -528,7 +612,7 @@ export default function App() {
               leg2={leg2}
               labels={tr}
               onSwapDepot={() => setPanelOpen(true)}
-              onClearRoute={() => setRouteTarget(null)}
+              onClearRoute={clearRoute}
             />
           )}
         </section>
@@ -548,52 +632,6 @@ export default function App() {
       </div>
 
       <footer className="app-footer">{tr.footer}</footer>
-
-      {fareOpen && (
-        <div
-          className="fare-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label={tr.fareTitle}
-          onClick={() => setFareOpen(false)}
-        >
-          <div
-            className="fare-modal-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="modal-close"
-              onClick={() => setFareOpen(false)}
-              aria-label={tr.closePanel}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-
-            <EstimatedFare
-              onLocate={requestLocation}
-              locating={notice === 'locating'}
-              notice={notice === 'locationDenied' ? tr.locationDenied : ''}
-              labels={{
-                title: tr.fareTitle,
-                day: tr.fareDay,
-                night: tr.fareNight,
-                from: tr.fareFrom,
-                to: tr.fareTo,
-                perSeat: tr.farePerSeat,
-                whole: tr.fareWhole,
-                noMatch: tr.fareNoMatch,
-                hint: tr.fareHint,
-                locate: tr.fareLocate,
-                locating: tr.fareLocating,
-                estimate: tr.fareEstimate,
-              }}
-            />
-          </div>
-        </div>
-      )}
 
       {installGuideOpen && platform && (
         <InstallGuide labels={tr} platform={platform} onClose={closeInstallGuide} />

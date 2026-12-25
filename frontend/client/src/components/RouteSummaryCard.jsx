@@ -1,10 +1,12 @@
 import { formatDistance } from '../utils/geo';
 import { activeStrings } from '../data/depots.js';
+import { stationDisplayName, stationLineCodes, transitColor } from '../data/transit.js';
 
 /**
  * RouteSummaryCard – compact bottom sheet that appears when a two-leg taxi
- * trajectory is active. Shows both legs, totals, and action buttons.
- * No fare calculation is shown. All copy comes from the active locale.
+ * trajectory is active, or when a feeder route runs from a transit station
+ * to its nearest depot. Shows legs, totals, and action buttons.
+ * All copy comes from the active locale.
  */
 export default function RouteSummaryCard({
   routeInfo,
@@ -20,9 +22,11 @@ export default function RouteSummaryCard({
   const totalKm = (totalMeters / 1000).toFixed(1);
 
   const fmt = (m) => t.minutes(Math.max(1, Math.round(m)));
+  // A feeder route starts at the transit station stored on leg 1.
+  const feeder = !!leg1?.station;
   // When the nearest depot is the chosen destination, leg 2 has no distance.
-  const atDepot = !!leg2 && (leg2.distanceMeters ?? 0) < 1;
-  const atLeg1Depot = !!leg1 && (leg1.distanceMeters ?? 0) < 1;
+  const atDepot = !feeder && !!leg2 && (leg2.distanceMeters ?? 0) < 1;
+  const atLeg1Depot = !feeder && !!leg1 && (leg1.distanceMeters ?? 0) < 1;
 
   return (
     <div
@@ -34,7 +38,9 @@ export default function RouteSummaryCard({
       }}
     >
       <div className="flex items-center justify-between p-3 border-b border-black/10">
-        <span className="text-sm font-medium text-gray-800">{t.routeTitle}</span>
+        <span className="text-sm font-medium text-gray-800">
+          {feeder ? t.shortWalkToDepot : t.routeTitle}
+        </span>
         <button
           type="button"
           className="p-1 rounded-md hover:bg-black/5 text-gray-600"
@@ -45,7 +51,38 @@ export default function RouteSummaryCard({
         </button>
       </div>
 
-      {leg1 && (
+      {feeder && (
+        <div className="p-1.5 flex items-start gap-1.5 border-b border-black/10">
+          <span
+            className="w-2 h-2 mt-1.5 rounded-full shrink-0"
+            style={{ background: leg1.stationColor || transitColor(leg1.station.line, leg1.station.mode) }}
+          />
+          <div className="flex-1 min-w-0">
+            <strong className="text-[13px] leading-tight text-gray-700">
+              <span className="inline-flex items-center gap-1 me-1 align-middle">
+                <bdi dir="ltr" className="text-[10px] font-bold">
+                  {stationLineCodes(leg1.station).join('/')}
+                </bdi>
+              </span>
+              {stationDisplayName(leg1.station, t)}{' '}
+              <span className="bidi-arrow" aria-hidden="true">
+                →
+              </span>{' '}
+              {leg1.depotName}
+            </strong>
+            <span className="block text-[11px] leading-snug text-gray-500">
+              {t.shortWalkToDepot}
+            </span>
+          </div>
+          <div className="text-end text-[11px] text-gray-600 whitespace-nowrap">
+            <bdi dir="ltr">
+              {formatDistance(leg1.distanceMeters)} · {fmt(leg1.minutes)}
+            </bdi>
+          </div>
+        </div>
+      )}
+
+      {!feeder && leg1 && (
         <div className="p-1.5 flex items-start gap-1.5 border-b border-black/10">
           <div className="w-2 h-2 mt-1.5 rounded-full bg-blue-500 shrink-0" />
           <div className="flex-1 min-w-0">
@@ -68,7 +105,7 @@ export default function RouteSummaryCard({
         </div>
       )}
 
-      {leg2 && !atDepot && (
+      {!feeder && leg2 && !atDepot && (
         <div className="p-1.5 flex items-start gap-1.5 border-b border-black/10">
           <div className="w-2 h-2 mt-1.5 rounded-full bg-blue-700 shrink-0" />
           <div className="flex-1 min-w-0">
@@ -91,7 +128,7 @@ export default function RouteSummaryCard({
         </div>
       )}
 
-      {atDepot && (
+      {!feeder && atDepot && (
         <div className="p-1.5 flex items-start gap-1.5 border-b border-black/10">
           <div className="w-2 h-2 mt-1.5 rounded-full bg-blue-700 shrink-0" />
           <div className="flex-1 min-w-0">

@@ -14,11 +14,16 @@ export default function DepotList({
   onSelect,
   onDirections,
   userPosition,
+  nearestByDepot,
   activeFilter = 'all',
   noResultsMessage,
   showDestinations = false,
   destinationsLabel,
   directionsLabel,
+  nearestTransitLabel,
+  tramShort,
+  buswayShort,
+  transferPoint,
   taxiTypes,
 }) {
   const list = [...depots];
@@ -47,11 +52,16 @@ export default function DepotList({
           depot={depot}
           selected={depot.id === selectedId}
           userPosition={userPosition}
+          nearestTransit={nearestByDepot?.get(depot.id) ?? null}
           onSelect={() => onSelect(depot.id)}
           onDirections={onDirections ? () => onDirections(depot) : undefined}
           showDestinations={showDestinations}
           destinationsLabel={destinationsLabel}
           directionsLabel={directionsLabel}
+          nearestTransitLabel={nearestTransitLabel}
+          tramShort={tramShort}
+          buswayShort={buswayShort}
+          transferPoint={transferPoint}
           taxiTypes={taxiTypes}
         />
       ))}

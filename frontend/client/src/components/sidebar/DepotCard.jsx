@@ -1,28 +1,39 @@
 import { memo } from 'react';
 import { formatDistance, haversineMeters } from '../../utils/geo.js';
 import { activeStrings, localizeTaxiType } from '../../data/depots.js';
+import { nearestTransitParts } from '../../data/transit.js';
 
 /**
  * Individual depot row for the sidebar list.
  *
  * The row is a tinted card with no divider or border; a separate Directions
- * action draws the route to this depot inside the app's own map.
+ * action draws the route to this depot inside the app's own map. Each card
+ * also shows the nearest Tramway or Busway station as a feeder badge.
  */
 const DepotCard = memo(function DepotCard({
   depot,
   selected = false,
   userPosition,
+  nearestTransit = null,
   onSelect,
   onDirections,
   showDestinations = false,
   destinationsLabel = activeStrings().destinationsLabel,
   directionsLabel = activeStrings().directions,
+  nearestTransitLabel = activeStrings().nearestTransit,
+  tramShort = activeStrings().tramShort,
+  buswayShort = activeStrings().buswayShort,
+  transferPoint = activeStrings().transferPoint,
   taxiTypes,
 }) {
   const distanceMeters =
     userPosition != null
       ? haversineMeters(userPosition, depot.coordinates)
       : null;
+
+  const transit = nearestTransit
+    ? nearestTransitParts(nearestTransit, { tramShort, buswayShort, transferPoint })
+    : null;
 
   return (
     <div className={`station-item ${selected ? 'is-active' : ''}`}>
@@ -39,6 +50,19 @@ const DepotCard = memo(function DepotCard({
           <span className="station-sub">
             {depot.district} · {localizeTaxiType({ taxiTypes }, depot.taxiType)}
           </span>
+          {transit && (
+            <span className="station-transit">
+              <span className="station-transit-label">{nearestTransitLabel}</span>
+              <span
+                className="transit-pill"
+                style={{ '--line-color': transit.color }}
+                title={transit.text}
+              >
+                <span className="transit-pill-dot" aria-hidden="true" />
+                <bdi dir="ltr">{transit.text}</bdi>
+              </span>
+            </span>
+          )}
           {showDestinations && depot.destinations?.length > 0 && (
             <span className="station-destinations">
               <b>{destinationsLabel}</b> {depot.destinations.join(' · ')}

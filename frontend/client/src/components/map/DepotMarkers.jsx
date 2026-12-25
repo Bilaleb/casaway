@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { haversineMeters, escapeHtml } from '../../utils/geo.js';
 import { localizeTaxiType } from '../../data/depots.js';
+import { nearestTransitParts } from '../../data/transit.js';
 
 // Average city speeds used for the per-depot travel estimates.
 const WALK_KMH = 4.8;
@@ -30,20 +31,39 @@ function travelHtml(text, distanceMeters) {
 `.trim();
 }
 
-function markerKind(taxiType = '') {
-  if (taxiType.includes('&')) return 'mixed';
-  if (/petit/i.test(taxiType) && !/grand/i.test(taxiType)) return 'petit';
-  return 'grand';
+function nearestHtml(nearest, labels) {
+  const parts = nearestTransitParts(nearest, labels);
+  if (!parts) return '';
+  const label = labels.nearestTransit ?? 'Nearest transit';
+  return `
+    <div class="popup-transit">
+      <span class="popup-transit-label">${escapeHtml(label)}</span>
+      <span class="transit-pill" style="--line-color:${parts.color}">
+        <span class="transit-pill-dot" aria-hidden="true"></span>
+        <bdi dir="ltr">${escapeHtml(parts.text)}</bdi>
+      </span>
+    </div>
+  `.trim();
 }
 
 /**
  * Depot markers rendered as React-Leaflet `<Marker />` nodes.
  *
- * Marker icons are recomputed only when `depots` changes so we do not
- * recreate divIcons on every parent render and cause marker flicker.
+ * Every Grand Taxi depot uses the same ocean-blue circular pin. Marker icons
+ * are recomputed only when `depots` changes so divIcons stay stable.
  */
-export default function DepotMarkers({ depots, onSelect, onDirections, userPosition, labels = {} }) {
+export default function DepotMarkers({
+  depots,
+  selectedId = null,
+  popupRequest = null,
+  nearestByDepot,
+  onSelect,
+  onDirections,
+  userPosition,
+  labels = {},
+}) {
   const map = useMap();
+  const markerRefs = useRef(new Map());
 
   // Popup bodies are raw HTML, so the in-app Directions button is handled
   // through delegation on the map container instead of React props.
@@ -52,7 +72,7 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
     const container = map.getContainer();
     const handleClick = (event) => {
       const button = event.target.closest?.('.popup-dir');
-      if (!button) return;
+      if (!button || button.classList.contains('popup-station-depot')) return;
       const depot = depots.find((d) => String(d.id) === button.dataset.depotId);
       if (!depot) return;
       map.closePopup();
@@ -61,6 +81,22 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
     container.addEventListener('click', handleClick);
     return () => container.removeEventListener('click', handleClick);
   }, [map, depots, onDirections]);
+
+  // Toggle the selected ring on the existing pin DOM without rebuilding icons.
+  useEffect(() => {
+    if (!map) return;
+    const container = map.getContainer();
+    container.querySelectorAll('.taxi-marker').forEach((el) => {
+      el.classList.toggle('is-active', String(el.dataset.depotId) === String(selectedId));
+    });
+  }, [map, selectedId, depots]);
+
+  // Open the popup for a depot requested from a transit station popup.
+  useEffect(() => {
+    if (!popupRequest || !map) return;
+    const marker = markerRefs.current.get(popupRequest.id);
+    if (marker) marker.openPopup();
+  }, [popupRequest, map, depots]);
 
   // Co-located depots (same rounded coordinate) would stack on top of each
   // other. Spread each such group on a tiny ring so every marker stays
@@ -94,13 +130,12 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
   const icons = useMemo(() => {
     const map = new Map();
     depots.forEach((depot) => {
-      const kind = markerKind(depot.taxiType || '');
       const size = 30;
       map.set(
         depot.id,
         L.divIcon({
           className: '',
-          html: `<span class="taxi-marker taxi-marker--${kind}">${depot.id}</span>`,
+          html: `<span class="taxi-marker" data-depot-id="${depot.id}">${depot.id}</span>`,
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],
           popupAnchor: [0, -size / 2 - 2],
@@ -117,12 +152,18 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
           userPosition != null
             ? haversineMeters(userPosition, depot.coordinates)
             : null;
+        const selected = depot.id === selectedId;
 
         return (
           <Marker
             key={depot.id}
+            ref={(marker) => {
+              if (marker) markerRefs.current.set(depot.id, marker);
+              else markerRefs.current.delete(depot.id);
+            }}
             position={positions.get(depot.id) ?? depot.coordinates}
             icon={icons.get(depot.id)}
+            zIndexOffset={selected ? 1000 : 0}
             riseOnHover
             eventHandlers={{
               click: () => onSelect?.(depot.id),
@@ -131,7 +172,7 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
             <Popup maxWidth={270} autoPanPadding={[60, 60]}>
               <div
                 dangerouslySetInnerHTML={{
-                  __html: popupHtml(depot, distanceMeters, labels),
+                  __html: popupHtml(depot, distanceMeters, nearestByDepot?.get(depot.id), labels),
                 }}
               />
             </Popup>
@@ -142,7 +183,7 @@ export default function DepotMarkers({ depots, onSelect, onDirections, userPosit
   );
 }
 
-function popupHtml(depot, distanceMeters, labels = {}) {
+function popupHtml(depot, distanceMeters, nearest, labels = {}) {
   const text = {
     destinations: labels.destinationsLabel ?? labels.destinations ?? 'Destinations',
     travel: labels.travelOptions ?? labels.travel ?? 'Getting there',
@@ -164,6 +205,7 @@ function popupHtml(depot, distanceMeters, labels = {}) {
     <h3 class="popup-title">${escapeHtml(depot.name)}</h3>
     <p class="popup-meta">${escapeHtml(depot.district)} · ${escapeHtml(localizeTaxiType(labels, depot.taxiType))}</p>
     ${distanceHtml}
+    ${nearestHtml(nearest, labels)}
     <p class="popup-destinations"><b>${escapeHtml(text.destinations)}</b><br>${destinations}</p>
     <button type="button" class="popup-dir" data-depot-id="${escapeHtml(depot.id)}">${escapeHtml(labels.directions ?? 'Directions')} <span class="bidi-arrow" aria-hidden="true">→</span></button>
     ${travelHtml(text, distanceMeters)}
