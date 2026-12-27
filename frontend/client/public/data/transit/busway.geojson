@@ -104,7 +104,7 @@
       "properties": { "line": "BW2", "name": "Oulmes", "code": "BW2" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.65113, 33.570126]
+        "coordinates": [-7.670241, 33.561225]
       }
     },
     {
@@ -112,7 +112,7 @@
       "properties": { "line": "BW2", "name": "Ouled Azzouz", "code": "BW2" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.648018, 33.571877]
+        "coordinates": [-7.65351, 33.569024]
       }
     },
     {
@@ -128,7 +128,7 @@
       "properties": { "line": "BW2", "transfer": true, "name": "Transfer BW2⇆Tram T3", "code": "BW2⇆T3" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.648018, 33.571877]
+        "coordinates": [-7.660476, 33.565053]
       }
     }
   ]
