@@ -266,7 +266,7 @@
       "properties": { "line": "T1", "name": "Lissasfa", "code": "T1" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.6781, 33.5341]
+        "coordinates": [-7.670366, 33.534013]
       }
     },
     {
@@ -274,7 +274,23 @@
       "properties": { "line": "T1", "name": "Sidi Moumen", "code": "T1" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.5023, 33.5871]
+        "coordinates": [-7.50196, 33.586728]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T1", "transfer": true, "name": "Transfer T1⇆T3", "code": "T1⇆T3" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.566907, 33.582109]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "name": "Aïn Diab Plage", "code": "T2" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.587669, 33.571483]
       }
     },
     {
@@ -282,7 +298,15 @@
       "properties": { "line": "T2", "name": "Sidi Bernoussi", "code": "T2" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.52, 33.6085]
+        "coordinates": [-7.520243, 33.608385]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T2", "transfer": true, "name": "Transfer T2⇆T4", "code": "T2⇆T4" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.561955, 33.582]
       }
     },
     {
@@ -290,7 +314,7 @@
       "properties": { "line": "T3", "name": "Gare de Casa-Port", "code": "T3" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.6119, 33.6002]
+        "coordinates": [-7.612342, 33.598394]
       }
     },
     {
@@ -298,7 +322,7 @@
       "properties": { "line": "T3", "name": "Hay El Wahda", "code": "T3" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.56, 33.55]
+        "coordinates": [-7.563378, 33.553947]
       }
     },
     {
@@ -306,7 +330,15 @@
       "properties": { "line": "T4", "name": "Parc de la Ligue Arabe", "code": "T4" },
       "geometry": {
         "type": "Point",
-        "coordinates": [-7.55, 33.57]
+        "coordinates": [-7.545547, 33.564654]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "line": "T4", "name": "Mohammed Erradi", "code": "T4" },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-7.516098, 33.568677]
       }
     }
   ]
