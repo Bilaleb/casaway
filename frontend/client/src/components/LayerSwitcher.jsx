@@ -28,6 +28,10 @@ const MODES = ['tramway', 'busway', 'casabus'];
 
 const STATION_RADIUS = 4;
 const STATION_HOVER_RADIUS = 6;
+// Station circles render as SVG in their own pane above the depot pins
+// (marker pane, z-index 600), so a pin never hides or blocks a station.
+const STATION_PANE = 'transitStations';
+const STATION_PANE_Z_INDEX = 650;
 const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
 const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
 const DIM_LINE_OPACITY = 0.15;
@@ -181,6 +185,11 @@ export default function LayerSwitcher({
     if (!map) return undefined;
     let cancelled = false;
 
+    const stationPane =
+      map.getPane(STATION_PANE) ?? map.createPane(STATION_PANE);
+    stationPane.style.zIndex = String(STATION_PANE_Z_INDEX);
+    const stationRenderer = L.svg({ pane: STATION_PANE });
+
     const casingsGroup = L.layerGroup().addTo(map);
     const linesGroup = L.layerGroup().addTo(map);
     const stationsGroup = L.layerGroup().addTo(map);
@@ -225,6 +234,7 @@ export default function LayerSwitcher({
         const stationLayers = modeData.stations.map((station) => {
           const color = transitColor(station.line, mode);
           const layer = L.circleMarker(station.coordinates, {
+            renderer: stationRenderer,
             radius: STATION_RADIUS,
             color,
             weight: 2.5,
@@ -268,6 +278,7 @@ export default function LayerSwitcher({
       [casingsGroup, linesGroup, stationsGroup].forEach((group) => {
         if (map.hasLayer(group)) map.removeLayer(group);
       });
+      if (map.hasLayer(stationRenderer)) map.removeLayer(stationRenderer);
       layersRef.current = {};
       dataRef.current = null;
     };
