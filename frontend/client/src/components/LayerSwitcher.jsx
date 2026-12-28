@@ -32,9 +32,30 @@ const STATION_HOVER_RADIUS = 6;
 // (marker pane, z-index 600), so a pin never hides or blocks a station.
 const STATION_PANE = 'transitStations';
 const STATION_PANE_Z_INDEX = 650;
+const POPUP_SIDE_PADDING = 16;
+const POPUP_OVERLAY_GAP = 10;
 const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
 const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
 const DIM_LINE_OPACITY = 0.15;
+
+/**
+ * Leaflet pans the map so a new popup fits inside the padded view. Measure the
+ * overlays at the top of the map (action buttons, pill bar and legend) and
+ * return a padding that keeps a station popup below them at any screen width.
+ */
+function stationPopupTopPadding(map) {
+  const container = map.getContainer();
+  const wrap = container.closest('.map-wrap') ?? container.parentElement;
+  const top = container.getBoundingClientRect().top;
+  let bottom = 12;
+  wrap?.querySelectorAll('.map-actions, .transit-bar').forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      bottom = Math.max(bottom, Math.ceil(rect.bottom - top) + POPUP_OVERLAY_GAP);
+    }
+  });
+  return L.point(POPUP_SIDE_PADDING, bottom);
+}
 
 function stationPopupHtml(station, t) {
   const color = transitColor(station.line, station.mode);
@@ -244,6 +265,12 @@ export default function LayerSwitcher({
           });
           layer.on('mouseover', () => layer.setRadius(STATION_HOVER_RADIUS));
           layer.on('mouseout', () => layer.setRadius(STATION_RADIUS));
+          // Runs before bindPopup's own click handler, so the padding is set
+          // before Leaflet opens the popup and pans the map.
+          layer.on('click', () => {
+            const popup = layer.getPopup();
+            if (popup) popup.options.autoPanPaddingTopLeft = stationPopupTopPadding(map);
+          });
           layer.bindPopup(() => {
             const text = { ...activeStrings(), ...labelsRef.current };
             return stationPopupHtml(station, text);
