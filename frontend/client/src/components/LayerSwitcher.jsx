@@ -52,8 +52,13 @@ function makeStationFocusable(layer, station, labelsRef) {
   const path = layer.getElement();
   if (!path || path.dataset.stationKey === 'on') return;
   path.dataset.stationKey = 'on';
+  // Disable Leaflet's built-in keypress handler so Enter/Space is handled
+  // here with toggle behaviour instead of only opening the popup.
+  layer.off('keypress');
   path.setAttribute('tabindex', '0');
   path.setAttribute('role', 'button');
+  path.setAttribute('aria-haspopup', 'dialog');
+  path.setAttribute('aria-expanded', 'false');
   path.setAttribute(
     'aria-label',
     stationAriaLabel(station, { ...activeStrings(), ...labelsRef.current }),
@@ -74,7 +79,44 @@ function makeStationFocusable(layer, station, labelsRef) {
     if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
     event.preventDefault();
     event.stopPropagation();
-    if (!layer.isPopupOpen()) layer.openPopup();
+    layer._openedByKey = true;
+    if (layer.isPopupOpen()) {
+      layer.closePopup();
+    } else {
+      layer.openPopup();
+    }
+  });
+  // Move focus into the popup when it opens from the keyboard, and return
+  // focus to the station circle when it closes.
+  layer.on('popupopen', (event) => {
+    path.setAttribute('aria-expanded', 'true');
+    const popupEl = event.popup?.getElement?.();
+    if (popupEl) {
+      const onEsc = (ev) => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          layer.closePopup();
+        }
+      };
+      popupEl.addEventListener('keydown', onEsc);
+      layer._popupEscEl = popupEl;
+      layer._popupEscHandler = onEsc;
+    }
+    if (!layer._openedByKey) return;
+    layer._openedByKey = false;
+    const closeBtn = popupEl?.querySelector('.leaflet-popup-close-button');
+    closeBtn?.focus();
+  });
+  layer.on('popupclose', () => {
+    path.setAttribute('aria-expanded', 'false');
+    if (layer._popupEscEl && layer._popupEscHandler) {
+      layer._popupEscEl.removeEventListener('keydown', layer._popupEscHandler);
+      layer._popupEscEl = null;
+      layer._popupEscHandler = null;
+    }
+    if (document.activeElement && (document.activeElement.closest?.('.leaflet-popup') || document.activeElement === document.body)) {
+      path.focus();
+    }
   });
 }
 

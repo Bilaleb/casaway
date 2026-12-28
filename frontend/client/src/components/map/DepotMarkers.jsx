@@ -99,6 +99,57 @@ export default function DepotMarkers({
     if (marker) marker.openPopup();
   }, [popupRequest, map, depots]);
 
+  // Accessible names and keyboard focus handling for depot pins.
+  useEffect(() => {
+    if (!map) return undefined;
+    const cleanups = [];
+    depots.forEach((depot) => {
+      const marker = markerRefs.current.get(depot.id);
+      const icon = marker?._icon;
+      if (!icon) return;
+      icon.setAttribute('aria-label', depot.name);
+      icon.setAttribute('title', depot.name);
+      icon.setAttribute('aria-haspopup', 'dialog');
+      const onKey = (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        marker._openedByKey = true;
+      };
+      icon.addEventListener('keydown', onKey);
+      cleanups.push(() => icon.removeEventListener('keydown', onKey));
+      marker.on('popupopen', (event) => {
+        icon.setAttribute('aria-expanded', 'true');
+        const popupEl = event.popup?.getElement?.();
+        if (popupEl) {
+          const onEsc = (ev) => {
+            if (ev.key === 'Escape') {
+              ev.preventDefault();
+              marker.closePopup();
+            }
+          };
+          popupEl.addEventListener('keydown', onEsc);
+          marker._popupEscEl = popupEl;
+          marker._popupEscHandler = onEsc;
+        }
+        if (!marker._openedByKey) return;
+        marker._openedByKey = false;
+        const closeBtn = popupEl?.querySelector('.leaflet-popup-close-button');
+        closeBtn?.focus();
+      });
+      marker.on('popupclose', () => {
+        icon.setAttribute('aria-expanded', 'false');
+        if (marker._popupEscEl && marker._popupEscHandler) {
+          marker._popupEscEl.removeEventListener('keydown', marker._popupEscHandler);
+          marker._popupEscEl = null;
+          marker._popupEscHandler = null;
+        }
+        if (document.activeElement && (document.activeElement.closest?.('.leaflet-popup') || document.activeElement === document.body)) {
+          icon.focus();
+        }
+      });
+    });
+    return () => cleanups.forEach((fn) => fn());
+  }, [map, depots]);
+
   // Co-located depots (same rounded coordinate) would stack on top of each
   // other. Spread each such group on a tiny ring so every marker stays
   // clickable; unique depots keep their exact coordinate.
@@ -164,6 +215,7 @@ export default function DepotMarkers({
             }}
             position={positions.get(depot.id) ?? depot.coordinates}
             icon={icons.get(depot.id)}
+            title={depot.name}
             zIndexOffset={selected ? 1000 : 0}
             riseOnHover
             eventHandlers={{
