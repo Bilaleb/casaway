@@ -3,7 +3,7 @@ import L from 'leaflet';
 const POPUP_SIDE_PADDING = 16;
 const POPUP_OVERLAY_GAP = 10;
 const TOP_OVERLAYS = '.map-actions, .transit-bar, .route-card';
-const BOTTOM_OVERLAYS = '.map-chip, .leaflet-control-attribution, .route-summary-card';
+const BOTTOM_OVERLAYS = '.map-chip, .route-summary-card';
 
 // The action buttons and the map chip sit outside `.map-wrap`, so search
 // from the outer layout, not the map wrap.
@@ -14,7 +14,7 @@ function overlayRoot(container) {
 /**
  * Leaflet pans the map so a new popup fits inside the padded view. Measure the
  * overlays that float over the map (action buttons, pill bar and legend, route
- * card, map chip, map credit) and return paddings that keep a popup clear of
+ * card, map chip, route summary) and return paddings that keep a popup clear of
  * them at any screen width.
  *
  * `minRoom` is the vertical room the popup needs. On shorter maps the top

@@ -2692,6 +2692,35 @@ html[dir='rtl'] .route-icon {
   .casaway-app:has(.route-summary-card) .map-wrap .leaflet-bottom.leaflet-right {
     bottom: calc(300px + env(safe-area-inset-bottom));
   }
+
+  /* Compact station popups on phone widths so they fit between the top row
+     and the route summary card. */
+  .leaflet-popup {
+    margin-bottom: 12px;
+  }
+
+  .leaflet-popup-content {
+    margin: 6px 12px 4px 10px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .station-popup {
+    gap: 3px;
+  }
+
+  .station-popup-name {
+    font-size: 12px;
+  }
+
+  .station-popup-line {
+    font-size: 11px;
+  }
+
+  .station-popup .popup-dir {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
 }
 
 /* =============================================================
