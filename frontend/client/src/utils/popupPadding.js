@@ -3,16 +3,12 @@ import L from 'leaflet';
 const POPUP_SIDE_PADDING = 16;
 const POPUP_OVERLAY_GAP = 10;
 const TOP_OVERLAYS = '.map-actions, .transit-bar, .route-card';
-const BOTTOM_OVERLAYS = '.map-chip, .leaflet-control-attribution';
+const BOTTOM_OVERLAYS = '.map-chip, .leaflet-control-attribution, .route-summary-card';
 
 // The action buttons and the map chip sit outside `.map-wrap`, so search
 // from the outer layout, not the map wrap.
 function overlayRoot(container) {
-  return (
-    container.closest('.main-layout') ??
-    container.closest('.map-wrap') ??
-    container.parentElement
-  );
+  return container.closest('.main-layout') ?? container.parentElement;
 }
 
 /**
@@ -32,28 +28,20 @@ export function mapPopupPadding(map, minRoom = 0) {
   const topLeft = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
   const bottomRight = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
   if (!root) return { topLeft, bottomRight };
-  const overMap = (selector) => {
-    const rects = [];
-    root.querySelectorAll(selector).forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      if (rect.right <= mapRect.left || rect.left >= mapRect.right) return;
-      if (rect.bottom <= mapRect.top || rect.top >= mapRect.bottom) return;
-      rects.push(rect);
-    });
-    return rects;
-  };
-  overMap(TOP_OVERLAYS).forEach((rect) => {
-    topLeft.y = Math.max(
-      topLeft.y,
-      Math.ceil(rect.bottom - mapRect.top) + POPUP_OVERLAY_GAP,
-    );
-  });
-  overMap(BOTTOM_OVERLAYS).forEach((rect) => {
-    bottomRight.y = Math.max(
-      bottomRight.y,
-      Math.ceil(mapRect.bottom - rect.top) + POPUP_OVERLAY_GAP,
-    );
+  root.querySelectorAll(`${TOP_OVERLAYS}, ${BOTTOM_OVERLAYS}`).forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    if (el.matches(TOP_OVERLAYS)) {
+      topLeft.y = Math.max(
+        topLeft.y,
+        Math.ceil(rect.bottom - mapRect.top) + POPUP_OVERLAY_GAP,
+      );
+    } else {
+      bottomRight.y = Math.max(
+        bottomRight.y,
+        Math.ceil(mapRect.bottom - rect.top) + POPUP_OVERLAY_GAP,
+      );
+    }
   });
   const maxTop = mapRect.height - bottomRight.y - minRoom;
   if (topLeft.y > maxTop) topLeft.y = Math.max(POPUP_SIDE_PADDING, Math.floor(maxTop));

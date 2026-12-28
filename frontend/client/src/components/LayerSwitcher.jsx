@@ -3,7 +3,7 @@ import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { activeStrings } from '../data/depots.js';
 import { escapeHtml } from '../utils/geo.js';
-import { keepPopupClear } from '../utils/popupPadding.js';
+import { keepPopupClear, mapPopupPadding } from '../utils/popupPadding.js';
 import {
   LEGEND_CODES,
   TRANSIT_COLORS,
@@ -37,6 +37,46 @@ const STATION_PANE_Z_INDEX = 640;
 const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
 const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
 const DIM_LINE_OPACITY = 0.15;
+
+function stationAriaLabel(station, t) {
+  return `${stationDisplayName(station, t)} — ${stationLineName(station, t)}`;
+}
+
+/**
+ * Make a station SVG circle keyboard focusable like a depot pin. Enter and
+ * Space open its popup; Leaflet's own keypress handler covers Enter only, so
+ * handle both keys here. The SVG path is re-created each time a mode is
+ * switched on again, so run this after the layer is added to the map.
+ */
+function makeStationFocusable(layer, station, labelsRef) {
+  const path = layer.getElement();
+  if (!path || path.dataset.stationKey === 'on') return;
+  path.dataset.stationKey = 'on';
+  path.setAttribute('tabindex', '0');
+  path.setAttribute('role', 'button');
+  path.setAttribute(
+    'aria-label',
+    stationAriaLabel(station, { ...activeStrings(), ...labelsRef.current }),
+  );
+  // Off-screen SVG circles collapse to an empty path. Pan the focused station
+  // into the padded view so keyboard users see its focus ring, like depot pins.
+  path.addEventListener('focus', () => {
+    const map = layer._map;
+    if (!map) return;
+    const { topLeft, bottomRight } = mapPopupPadding(map, 0);
+    map.panInside(layer.getLatLng(), {
+      paddingTopLeft: topLeft,
+      paddingBottomRight: bottomRight,
+      animate: false,
+    });
+  });
+  path.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!layer.isPopupOpen()) layer.openPopup();
+  });
+}
 
 function stationPopupHtml(station, t) {
   const color = transitColor(station.line, station.mode);
@@ -144,12 +184,13 @@ export default function LayerSwitcher({
         casings.forEach((casing) => casing.setStyle({ opacity: casingOpacity, weight: CASING_STYLE.weight }));
       });
 
-      modeBuilt.stationLayers.forEach(({ layer, line, codes }) => {
+      modeBuilt.stationLayers.forEach(({ layer, line, codes, station }) => {
         if (!isActive) {
           if (modeBuilt.group.hasLayer(layer)) modeBuilt.group.removeLayer(layer);
           return;
         }
         if (!modeBuilt.group.hasLayer(layer)) modeBuilt.group.addLayer(layer);
+        makeStationFocusable(layer, station, labelsRef);
         const related =
           !focusing || relevant.has(line) || codes.some((code) => relevant.has(code));
         const opacity = related ? 1 : 0.25;
@@ -299,6 +340,7 @@ export default function LayerSwitcher({
     MODES.forEach((mode) => {
       modes[mode]?.stationLayers.forEach(({ layer, station }) => {
         layer.setPopupContent(stationPopupHtml(station, t));
+        layer.getElement()?.setAttribute('aria-label', stationAriaLabel(station, t));
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
