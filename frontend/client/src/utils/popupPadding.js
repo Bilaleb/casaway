@@ -2,6 +2,9 @@ import L from 'leaflet';
 
 const POPUP_SIDE_PADDING = 16;
 const POPUP_OVERLAY_GAP = 10;
+// The map credit only counts as a bottom overlay when it sits near the
+// bottom of the map; lifted (phone widths) it must not pad the popup.
+const ATTRIBUTION_BOTTOM_THRESHOLD = 100;
 const TOP_OVERLAYS = '.map-actions, .transit-bar, .route-card';
 const BOTTOM_OVERLAYS = '.map-chip, .leaflet-control-attribution, .route-summary-card';
 
@@ -31,13 +34,13 @@ export function mapPopupPadding(map, minRoom = 0) {
   root.querySelectorAll(`${TOP_OVERLAYS}, ${BOTTOM_OVERLAYS}`).forEach((el) => {
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
-    // The map credit is only treated as a bottom overlay when it sits near
-    // the bottom of the map. On phone widths it is lifted above the summary
-    // sheet, where padding it would leave no room for popups.
-    if (el.classList.contains('leaflet-control-attribution') && rect.top < mapRect.bottom - 100) {
+    const isTop = el.matches(TOP_OVERLAYS);
+    // The map credit counts only when it sits near the bottom of the map;
+    // lifted (phone widths) it must not pad the popup.
+    if (el.classList.contains('leaflet-control-attribution') && rect.top < mapRect.bottom - ATTRIBUTION_BOTTOM_THRESHOLD) {
       return;
     }
-    if (el.matches(TOP_OVERLAYS)) {
+    if (isTop) {
       topLeft.y = Math.max(
         topLeft.y,
         Math.ceil(rect.bottom - mapRect.top) + POPUP_OVERLAY_GAP,
