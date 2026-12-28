@@ -29,32 +29,62 @@ const MODES = ['tramway', 'busway', 'casabus'];
 const STATION_RADIUS = 4;
 const STATION_HOVER_RADIUS = 6;
 // Station circles render as SVG in their own pane above the depot pins
-// (marker pane, z-index 600), so a pin never hides or blocks a station.
+// (marker pane, z-index 600) and below tooltips (tooltip pane, z-index 650),
+// so a pin never hides or blocks a station, and tooltips stay on top.
 const STATION_PANE = 'transitStations';
-const STATION_PANE_Z_INDEX = 650;
+const STATION_PANE_Z_INDEX = 640;
 const POPUP_SIDE_PADDING = 16;
 const POPUP_OVERLAY_GAP = 10;
+// Smallest vertical room a station popup needs. On shorter maps the popup
+// may overlap the top overlays (it draws above them) instead of clipping.
+const POPUP_MIN_ROOM = 200;
 const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
 const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
 const DIM_LINE_OPACITY = 0.15;
 
 /**
  * Leaflet pans the map so a new popup fits inside the padded view. Measure the
- * overlays at the top of the map (action buttons, pill bar and legend) and
- * return a padding that keeps a station popup below them at any screen width.
+ * overlays that float over the map (action buttons, pill bar and legend, route
+ * card, map chip, map credit) and return paddings that keep a station popup
+ * clear of them at any screen width. The action buttons and the map chip sit
+ * outside `.map-wrap`, so search from the outer layout, not the map wrap.
  */
-function stationPopupTopPadding(map) {
+function stationPopupPadding(map) {
   const container = map.getContainer();
-  const wrap = container.closest('.map-wrap') ?? container.parentElement;
-  const top = container.getBoundingClientRect().top;
-  let bottom = 12;
-  wrap?.querySelectorAll('.map-actions, .transit-bar').forEach((el) => {
-    const rect = el.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      bottom = Math.max(bottom, Math.ceil(rect.bottom - top) + POPUP_OVERLAY_GAP);
-    }
+  const mapRect = container.getBoundingClientRect();
+  const root =
+    container.closest('.main-layout') ??
+    container.closest('.map-wrap') ??
+    container.parentElement;
+  const topLeft = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
+  const bottomRight = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
+  if (!root) return { topLeft, bottomRight };
+  const overMap = (selector) => {
+    const rects = [];
+    root.querySelectorAll(selector).forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.right <= mapRect.left || rect.left >= mapRect.right) return;
+      if (rect.bottom <= mapRect.top || rect.top >= mapRect.bottom) return;
+      rects.push(rect);
+    });
+    return rects;
+  };
+  overMap('.map-actions, .transit-bar, .route-card').forEach((rect) => {
+    topLeft.y = Math.max(
+      topLeft.y,
+      Math.ceil(rect.bottom - mapRect.top) + POPUP_OVERLAY_GAP,
+    );
   });
-  return L.point(POPUP_SIDE_PADDING, bottom);
+  overMap('.map-chip, .leaflet-control-attribution').forEach((rect) => {
+    bottomRight.y = Math.max(
+      bottomRight.y,
+      Math.ceil(mapRect.bottom - rect.top) + POPUP_OVERLAY_GAP,
+    );
+  });
+  const maxTop = mapRect.height - bottomRight.y - POPUP_MIN_ROOM;
+  if (topLeft.y > maxTop) topLeft.y = Math.max(POPUP_SIDE_PADDING, Math.floor(maxTop));
+  return { topLeft, bottomRight };
 }
 
 function stationPopupHtml(station, t) {
@@ -269,7 +299,10 @@ export default function LayerSwitcher({
           // before Leaflet opens the popup and pans the map.
           layer.on('click', () => {
             const popup = layer.getPopup();
-            if (popup) popup.options.autoPanPaddingTopLeft = stationPopupTopPadding(map);
+            if (!popup) return;
+            const { topLeft, bottomRight } = stationPopupPadding(map);
+            popup.options.autoPanPaddingTopLeft = topLeft;
+            popup.options.autoPanPaddingBottomRight = bottomRight;
           });
           layer.bindPopup(() => {
             const text = { ...activeStrings(), ...labelsRef.current };
@@ -285,8 +318,8 @@ export default function LayerSwitcher({
         };
       });
 
-      // Order matters for the canvas renderer: casings, colored lines, then
-      // stations (added on activation, so they stay on top).
+      // Order matters for the canvas renderer: casings first, then colored
+      // lines. Station circles draw in their own SVG pane above the canvas.
       pendingCasings.forEach((casing) => casingsGroup.addLayer(casing));
       pendingLines.forEach((colored) => linesGroup.addLayer(colored));
       layersRef.current = {
