@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { haversineMeters, escapeHtml } from '../../utils/geo.js';
+import { keepPopupClear } from '../../utils/popupPadding.js';
 import { localizeTaxiType } from '../../data/depots.js';
 import { nearestTransitParts } from '../../data/transit.js';
 
@@ -169,7 +170,10 @@ export default function DepotMarkers({
               click: () => onSelect?.(depot.id),
             }}
           >
-            <Popup maxWidth={270} autoPanPadding={[60, 60]}>
+            <Popup
+              ref={(popup) => keepPopupClear(popup, map)}
+              maxWidth={270}
+            >
               <div
                 dangerouslySetInnerHTML={{
                   __html: popupHtml(depot, distanceMeters, nearestByDepot?.get(depot.id), labels),

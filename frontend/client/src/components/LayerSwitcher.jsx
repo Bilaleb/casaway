@@ -3,6 +3,7 @@ import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { activeStrings } from '../data/depots.js';
 import { escapeHtml } from '../utils/geo.js';
+import { keepPopupClear } from '../utils/popupPadding.js';
 import {
   LEGEND_CODES,
   TRANSIT_COLORS,
@@ -33,59 +34,9 @@ const STATION_HOVER_RADIUS = 6;
 // so a pin never hides or blocks a station, and tooltips stay on top.
 const STATION_PANE = 'transitStations';
 const STATION_PANE_Z_INDEX = 640;
-const POPUP_SIDE_PADDING = 16;
-const POPUP_OVERLAY_GAP = 10;
-// Smallest vertical room a station popup needs. On shorter maps the popup
-// may overlap the top overlays (it draws above them) instead of clipping.
-const POPUP_MIN_ROOM = 200;
 const CASING_STYLE = { color: '#ffffff', weight: 6, opacity: 0.85, lineCap: 'round', lineJoin: 'round' };
 const LINE_STYLE = { weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round' };
 const DIM_LINE_OPACITY = 0.15;
-
-/**
- * Leaflet pans the map so a new popup fits inside the padded view. Measure the
- * overlays that float over the map (action buttons, pill bar and legend, route
- * card, map chip, map credit) and return paddings that keep a station popup
- * clear of them at any screen width. The action buttons and the map chip sit
- * outside `.map-wrap`, so search from the outer layout, not the map wrap.
- */
-function stationPopupPadding(map) {
-  const container = map.getContainer();
-  const mapRect = container.getBoundingClientRect();
-  const root =
-    container.closest('.main-layout') ??
-    container.closest('.map-wrap') ??
-    container.parentElement;
-  const topLeft = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
-  const bottomRight = L.point(POPUP_SIDE_PADDING, POPUP_SIDE_PADDING);
-  if (!root) return { topLeft, bottomRight };
-  const overMap = (selector) => {
-    const rects = [];
-    root.querySelectorAll(selector).forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-      if (rect.right <= mapRect.left || rect.left >= mapRect.right) return;
-      if (rect.bottom <= mapRect.top || rect.top >= mapRect.bottom) return;
-      rects.push(rect);
-    });
-    return rects;
-  };
-  overMap('.map-actions, .transit-bar, .route-card').forEach((rect) => {
-    topLeft.y = Math.max(
-      topLeft.y,
-      Math.ceil(rect.bottom - mapRect.top) + POPUP_OVERLAY_GAP,
-    );
-  });
-  overMap('.map-chip, .leaflet-control-attribution').forEach((rect) => {
-    bottomRight.y = Math.max(
-      bottomRight.y,
-      Math.ceil(mapRect.bottom - rect.top) + POPUP_OVERLAY_GAP,
-    );
-  });
-  const maxTop = mapRect.height - bottomRight.y - POPUP_MIN_ROOM;
-  if (topLeft.y > maxTop) topLeft.y = Math.max(POPUP_SIDE_PADDING, Math.floor(maxTop));
-  return { topLeft, bottomRight };
-}
 
 function stationPopupHtml(station, t) {
   const color = transitColor(station.line, station.mode);
@@ -295,19 +246,11 @@ export default function LayerSwitcher({
           });
           layer.on('mouseover', () => layer.setRadius(STATION_HOVER_RADIUS));
           layer.on('mouseout', () => layer.setRadius(STATION_RADIUS));
-          // Runs before bindPopup's own click handler, so the padding is set
-          // before Leaflet opens the popup and pans the map.
-          layer.on('click', () => {
-            const popup = layer.getPopup();
-            if (!popup) return;
-            const { topLeft, bottomRight } = stationPopupPadding(map);
-            popup.options.autoPanPaddingTopLeft = topLeft;
-            popup.options.autoPanPaddingBottomRight = bottomRight;
-          });
           layer.bindPopup(() => {
             const text = { ...activeStrings(), ...labelsRef.current };
             return stationPopupHtml(station, text);
           });
+          keepPopupClear(layer.getPopup(), map);
           return { layer, line: station.line, codes: stationLineCodes(station), station };
         });
 
